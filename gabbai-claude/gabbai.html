@@ -172,7 +172,7 @@ button.event{background:var(--gold-soft);border-color:var(--gold);color:var(--fg
 'use strict';
 
 const TYPES = {
-  pledge:   {label:'חיוב / נדר', short:'חיוב',  hint:'כסף שהמתפלל התחייב לשלם. נכנס לחוב שלו.'},
+  pledge:   {label:'הבטחה', short:'הבטחה',  hint:'המתפלל הבטיח לשלם (קנה עלייה, תפילה או נדר). נכנס לחוב שלו עד שישלם.'},
   payment:  {label:'תשלום חוב',  short:'תשלום', hint:'תשלום על חשבון חוב קיים. מקטין את החוב.'},
   donation: {label:'תרומה',      short:'תרומה', hint:'תרומה ששולמה במקום, בלי חוב.'},
   expense:  {label:'הוצאה',      short:'הוצאה', hint:'הוצאה של בית הכנסת (חשמל, ניקיון וכו׳).'},
@@ -335,7 +335,7 @@ function viewDash(){
   const recent=sortTx(data.tx).slice(0,8);
   if(!data.members.length&&!data.tx.length){
     return `<div class="empty"><h2>ברוך הבא לקופת בית הכנסת</h2>
-      <p>מתחילים בהוספת המתפללים. אחר כך רושמים חיובים (עליות, נדרים, דמי חבר), תשלומים ותרומות, והאפליקציה מחשבת לבד מי חייב וכמה.</p>
+      <p>מתחילים בהוספת המתפללים. אחר כך רושמים הבטחות (עליות, תפילות, נדרים, דמי חבר), תשלומים ותרומות, והאפליקציה מחשבת לבד מי חייב וכמה.</p>
       <div class="row-btns" style="width:100%;max-width:420px"><button class="primary" data-act="new-member">הוסף מתפלל ראשון</button><button data-act="load-sample">טען נתוני דוגמה</button></div></div>`;
   }
   return `<div class="row-btns"><button class="primary" data-act="new-tx">+ רישום חדש</button><button data-act="new-member">+ מתפלל חדש</button></div>
@@ -388,8 +388,8 @@ function viewMember(id){
       <div class="mhead"><div><h2 style="font-size:1.3rem">${esc(m.name)}</h2>
         ${m.phone?`<p class="muted" style="user-select:all">${esc(m.phone)}</p>`:''}${m.notes?`<p class="muted small">${esc(m.notes)}</p>`:''}</div>
         <div class="bal"><div class="small muted">${b>0?'יתרת חוב':b<0?'יתרת זכות':'יתרה'}</div><div class="v ${b>0?'out':'in'}">${nis(Math.abs(b))}</div></div></div>
-      <p class="small muted">חיובים ${nis(tt.pledge)} · שולם ${nis(tt.payment)} · תרומות ${nis(tt.donation)}</p>
-      <div class="row-btns"><button class="pledge" data-act="new-tx" data-type="pledge" data-mid="${esc(id)}">+ חיוב</button><button class="pay" data-act="new-tx" data-type="payment" data-mid="${esc(id)}">+ תשלום</button><button class="don" data-act="new-tx" data-type="donation" data-mid="${esc(id)}">+ תרומה</button></div>
+      <p class="small muted">הבטחות ${nis(tt.pledge)} · שולם ${nis(tt.payment)} · תרומות ${nis(tt.donation)}</p>
+      <div class="row-btns"><button class="pledge" data-act="new-tx" data-type="pledge" data-mid="${esc(id)}">+ הבטחה</button><button class="pay" data-act="new-tx" data-type="payment" data-mid="${esc(id)}">+ תשלום</button><button class="don" data-act="new-tx" data-type="donation" data-mid="${esc(id)}">+ תרומה</button></div>
       <div class="row-btns">${b>0&&m.phone?`<a class="btnlink" href="${esc(waLink(m))}" target="_blank" rel="noopener">תזכורת בוואטסאפ</a>`:''}<button data-act="dl-member" data-mid="${esc(id)}">הורד כרטסת</button><button data-act="edit-member" data-mid="${esc(id)}">ערוך פרטים</button></div>
     </section>
     <section class="panel"><h2>היסטוריה (${list.length})</h2>${list.length?txList(list,false):'<p class="muted">אין רישומים.</p>'}</section>`;
@@ -708,7 +708,7 @@ function eventForm(opts={}){
   const slotOpts=v=>SLOTS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
   const rowHtml=slot=>`<div class="ev-row"><select class="evSlot" aria-label="כיבוד">${slotOpts(slot)}</select><select class="evMember" aria-label="מתפלל">${memberOpts}</select><input class="evAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="₪" aria-label="סכום"><button class="rm" type="button" aria-label="הסר שורה">✕</button></div>`;
   openSheet(`<h2>פירוט שבת / חג</h2>
-    <p class="hint">ממלאים מי עלה ומה נדר. כל שורה עם מתפלל וסכום נרשמת כחיוב בכרטיס שלו. שורות ריקות לא נשמרות.</p>
+    <p class="hint">ממלאים מי עלה ומה נדר. כל שורה עם מתפלל וסכום נרשמת כהבטחה בכרטיס שלו. שורות ריקות לא נשמרות.</p>
     <div class="seg" style="grid-template-columns:repeat(2,1fr)" role="group" aria-label="סוג">${Object.entries(EVENT_KINDS).map(([k,v])=>`<button type="button" data-kind="${k}" aria-pressed="${k===kind}">${v.label}</button>`).join('')}</div>
     <div class="field" id="evHolWrap" hidden><label for="evHol">חג</label><select id="evHol"><option value="">בחר חג</option>${HOLIDAY_LIST.map(h=>`<option>${h.n}</option>`).join('')}</select></div>
     <div class="field"><label>תאריך</label><div id="evDatePick"></div>
@@ -719,16 +719,16 @@ function eventForm(opts={}){
     <div id="evRows" style="display:flex;flex-direction:column;gap:6px"></div>
     <div class="row-btns"><button type="button" class="don" id="evAdd">+ הוסף תרומה נוספת</button></div>
     <div class="field"><label for="evNotes">הערות</label><textarea id="evNotes" placeholder="למשל: בר מצווה של הנכד של כהן, קידוש לעילוי נשמת"></textarea></div>
-    <div class="ev-total"><span id="evCount">0 חיובים</span><span class="num" id="evSum">₪0</span></div>
+    <div class="ev-total"><span id="evCount">0 הבטחות</span><span class="num" id="evSum">₪0</span></div>
     <p class="err-text" id="evErr"></p>
-    <div class="row-btns"><button class="primary" id="evSave">שמור את כל החיובים</button></div>`,el=>{
+    <div class="row-btns"><button class="primary" id="evSave">שמור את כל ההבטחות</button></div>`,el=>{
     const rowsEl=$('#evRows',el), nameIn=$('#evName',el), holSel=$('#evHol',el);
     const isEmpty=()=>$$('.ev-row',rowsEl).every(r=>!$('.evMember',r).value&&!$('.evAmt',r).value);
     function setRows(list){rowsEl.innerHTML=list.map(rowHtml).join('');wire()}
     function totals(){
       let n=0,sum=0;
       $$('.ev-row',rowsEl).forEach(r=>{const a=parseFloat($('.evAmt',r).value);if($('.evMember',r).value&&a>0){n++;sum+=a}});
-      $('#evCount',el).textContent=`${n} חיובים`;$('#evSum',el).textContent=nis(sum);
+      $('#evCount',el).textContent=`${n} הבטחות`;$('#evSum',el).textContent=nis(sum);
     }
     function wire(){
       $$('.ev-row',rowsEl).forEach(r=>{
@@ -784,7 +784,7 @@ function eventForm(opts={}){
       if(bad){err.textContent='בכל שורה שמילאת צריך גם מתפלל וגם סכום.';return}
       if(!recs.length){err.textContent='לא מולאה אף שורה.';return}
       if(!data.settings.pledgeCats.includes('כיבודים')&&recs.some(r=>r.category==='כיבודים')){data.settings.pledgeCats=[...data.settings.pledgeCats,'כיבודים'];await saveSettings()}
-      if(await bulk(recs.map(r=>()=>refs.tx.doc(r.id).set(r)),'שומר חיובים…'))toast(`נרשמו ${recs.length} חיובים · ${occasion}`);
+      if(await bulk(recs.map(r=>()=>refs.tx.doc(r.id).set(r)),'שומר הבטחות…'))toast(`נרשמו ${recs.length} הבטחות · ${occasion}`);
     };
   });
 }
@@ -813,7 +813,7 @@ function viewTx(){
         <input id="ftTo" type="date" value="${esc(f.to)}" aria-label="עד תאריך">
         <input id="ftQ" type="search" placeholder="חיפוש חופשי" value="${esc(f.q)}" aria-label="חיפוש">
       </div>
-      <p class="small muted">${list.length} רישומים · חיובים ${nis(s.pledge)} · תשלומים ${nis(s.payment)} · תרומות ${nis(s.donation)} · הוצאות ${nis(s.expense)}</p>
+      <p class="small muted">${list.length} רישומים · הבטחות ${nis(s.pledge)} · תשלומים ${nis(s.payment)} · תרומות ${nis(s.donation)} · הוצאות ${nis(s.expense)}</p>
       <div class="row-btns"><button class="sm" data-act="clear-filter">נקה סינון</button><button class="sm" data-act="dl-tx">הורד לאקסל</button></div>
     </section>
     <section class="panel">${list.length?txList(list):'<p class="muted">אין רישומים.</p>'}</section>`;
@@ -838,9 +838,9 @@ function viewReports(){
       <div class="kpi"><span class="l">הכנסות</span><span class="v in">${nis(income)}</span></div>
       <div class="kpi"><span class="l">הוצאות</span><span class="v out">${nis(byType.expense)}</span></div>
       <div class="kpi"><span class="l">מאזן</span><span class="v">${nis(income-byType.expense)}</span></div>
-      <div class="kpi"><span class="l">חיובים שנרשמו</span><span class="v">${nis(byType.pledge)}</span></div>
+      <div class="kpi"><span class="l">הבטחות שנרשמו</span><span class="v">${nis(byType.pledge)}</span></div>
     </div>
-    <section class="panel"><h2>לפי חודש</h2><div class="tbl"><table><thead><tr><th>חודש</th><th>הכנסות</th><th>הוצאות</th><th>חיובים חדשים</th></tr></thead><tbody>
+    <section class="panel"><h2>לפי חודש</h2><div class="tbl"><table><thead><tr><th>חודש</th><th>הכנסות</th><th>הוצאות</th><th>הבטחות חדשות</th></tr></thead><tbody>
       ${Object.keys(byMonth).sort((a,b)=>byMonth[b].first.localeCompare(byMonth[a].first)).map(k=>`<tr><td>${esc(k)}</td><td>${nis(byMonth[k].i)}</td><td>${nis(byMonth[k].o)}</td><td>${nis(byMonth[k].p)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">אין נתונים</td></tr>'}
     </tbody></table></div></section>
     <section class="panel"><h2>לפי קטגוריה</h2><div class="tbl"><table><thead><tr><th>קטגוריה</th><th>סכום</th></tr></thead><tbody>
@@ -860,7 +860,7 @@ function viewSettings(){
       <div class="field"><label for="sIsrael">סדר הפרשיות</label><select id="sIsrael"><option value="1" ${s.israel!==false?'selected':''}>ארץ ישראל</option><option value="0" ${s.israel===false?'selected':''}>חוץ לארץ</option></select></div>
       <div class="row-btns"><button class="primary" data-act="save-name">שמור</button></div></section>
     <section class="panel"><h2>רשימות</h2><p class="small muted">מפרידים בין פריטים בפסיק.</p>
-      <div class="field"><label for="sP">סוגי חיובים ותרומות</label><textarea id="sP">${esc(s.pledgeCats.join(', '))}</textarea></div>
+      <div class="field"><label for="sP">סוגי הבטחות ותרומות</label><textarea id="sP">${esc(s.pledgeCats.join(', '))}</textarea></div>
       <div class="field"><label for="sE">סוגי הוצאות</label><textarea id="sE">${esc(s.expenseCats.join(', '))}</textarea></div>
       <div class="field"><label for="sM">אמצעי תשלום</label><textarea id="sM">${esc(s.methods.join(', '))}</textarea></div>
       <div class="row-btns"><button class="primary" data-act="save-lists">שמור רשימות</button></div></section>
@@ -892,7 +892,7 @@ function dlMember(id){
   const rows=list.map(t=>{run+=t.type==='pledge'?t.amount:-t.amount;return `<tr><td>${hebDate(t.date)}</td><td>${TYPES[t.type].short}</td><td>${esc(t.category||t.method||'')}</td><td>${esc(t.note||'')}</td><td>${t.type==='pledge'?nis(t.amount):''}</td><td>${t.type==='payment'?nis(t.amount):''}</td><td>${nis(run)}</td></tr>`}).join('');
   const don=data.tx.filter(t=>t.memberId===id&&t.type==='donation').reduce((s,t)=>s+t.amount,0);
   saveFile(`כרטסת-${m.name}.html`,printable('כרטסת '+m.name,`<h1>${esc(data.settings.synName)}</h1><h2>כרטסת: ${esc(m.name)}</h2><p>הופק ב-${hebDate(todayISO())} (${fmtDate(todayISO())})</p>
-    <table><tr><th>תאריך</th><th>סוג</th><th>פירוט</th><th>הערה</th><th>חיוב</th><th>תשלום</th><th>יתרה</th></tr>${rows}</table>
+    <table><tr><th>תאריך</th><th>סוג</th><th>פירוט</th><th>הערה</th><th>הבטחה</th><th>תשלום</th><th>יתרה</th></tr>${rows}</table>
     <h3>יתרת חוב: ${nis(balanceOf(id))}</h3>${don?`<p>תרומות נוספות: ${nis(don)}</p>`:''}`));
 }
 function dlReceipt(t){
