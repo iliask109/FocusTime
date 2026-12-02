@@ -591,11 +591,22 @@ const ALIYOT=['כהן','לוי','שלישי','רביעי','חמישי','שישי
 const SLOTS=['ערבית','שחרית',...ALIYOT,'הפטרה','מוסף','מנחה','אחרון','הוספה','הגבהה','גלילה','פתיחת ההיכל','חתן תורה','חתן בראשית','נדר','תרומה נוספת','אחר'];
 const TORAH_SLOTS=[...ALIYOT,'הפטרה','אחרון','הוספה'];
 const EVENT_KINDS={
-  shabbat:{label:'שבת',rows:['ערבית','שחרית','כהן','לוי','שלישי','רביעי','חמישי','שישי','שביעי','הפטרה','מוסף'],prefix:'שבת פרשת '},
-  holiday:{label:'חג',rows:['ערבית','שחרית','כהן','לוי','שלישי','רביעי','חמישי','הפטרה','מוסף'],prefix:''},
-  weekday:{label:'חול / ר״ח',rows:['כהן','לוי','שלישי'],prefix:''},
+  shabbat:{label:'שבת',rows:['ערבית','שחרית','כהן','לוי','שלישי','רביעי','חמישי','שישי','שביעי','הפטרה','מוסף']},
+  holiday:{label:'חג',rows:['ערבית','שחרית','כהן','לוי','שלישי','רביעי','חמישי','הפטרה','מוסף']},
 };
-const HOLIDAYS=['ראש השנה','יום כיפור','סוכות','שמיני עצרת / שמחת תורה','חנוכה','פורים','פסח','שבועות','ראש חודש','תענית ציבור'];
+// החגים לבחירה, לפי התאריך העברי שלהם
+const HOLIDAY_LIST=[
+  {n:'ראש השנה א׳',m:'תשרי',d:1},{n:'ראש השנה ב׳',m:'תשרי',d:2},{n:'יום כיפור',m:'תשרי',d:10},
+  {n:'סוכות א׳',m:'תשרי',d:15},{n:'סוכות ב׳',m:'תשרי',d:16},
+  {n:'פסח א׳',m:'ניסן',d:15},{n:'פסח ב׳',m:'ניסן',d:16},{n:'שבועות',m:'סיוון',d:6},
+];
+// התאריך של החג השנה; אם עבר לפני יותר משבוע - בשנה הבאה
+function holidayDate(h){
+  const hy=curHY(); let iso=hebToIso(hy,h.m,h.d);
+  if(!iso||isoToDay(iso)<isoToDay(todayISO())-7)iso=hebToIso(hy+1,h.m,h.d)||iso;
+  return iso;
+}
+const holidayOn=iso=>{const h=hebParts(iso);return h?HOLIDAY_LIST.find(x=>x.m===h.m&&x.d===h.d):null};
 function eventForm(){
   let kind='shabbat';
   const ms=data.members.slice().sort(byName);
@@ -604,10 +615,11 @@ function eventForm(){
   const rowHtml=slot=>`<div class="ev-row"><select class="evSlot" aria-label="כיבוד">${slotOpts(slot)}</select><select class="evMember" aria-label="מתפלל">${memberOpts}</select><input class="evAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="₪" aria-label="סכום"><button class="rm" type="button" aria-label="הסר שורה">✕</button></div>`;
   openSheet(`<h2>פירוט שבת / חג</h2>
     <p class="hint">ממלאים מי עלה ומה נדר. כל שורה עם מתפלל וסכום נרשמת כחיוב בכרטיס שלו. שורות ריקות לא נשמרות.</p>
-    <div class="seg" style="grid-template-columns:repeat(3,1fr)" role="group" aria-label="סוג">${Object.entries(EVENT_KINDS).map(([k,v])=>`<button type="button" data-kind="${k}" aria-pressed="${k===kind}">${v.label}</button>`).join('')}</div>
+    <div class="seg" style="grid-template-columns:repeat(2,1fr)" role="group" aria-label="סוג">${Object.entries(EVENT_KINDS).map(([k,v])=>`<button type="button" data-kind="${k}" aria-pressed="${k===kind}">${v.label}</button>`).join('')}</div>
+    <div class="field" id="evHolWrap" hidden><label for="evHol">חג</label><select id="evHol"><option value="">בחר חג</option>${HOLIDAY_LIST.map(h=>`<option>${h.n}</option>`).join('')}</select></div>
     <div class="field"><label>תאריך</label><div id="evDatePick"></div>
-      <div class="row-btns"><button type="button" class="sm" id="evPrev">→ שבת קודמת</button><button type="button" class="sm" id="evNext">שבת הבאה ←</button></div></div>
-    <div class="field"><label for="evName">שם השבת / החג</label><input id="evName" list="evNames" value="" placeholder="למשל: שבת פרשת נח"><datalist id="evNames">${HOLIDAYS.map(h=>`<option value="${h}">`).join('')}</datalist></div>
+      <div class="row-btns" id="evShabNav"><button type="button" class="sm" id="evPrev">→ שבת קודמת</button><button type="button" class="sm" id="evNext">שבת הבאה ←</button></div></div>
+    <div class="field"><label for="evName">שם השבת / החג</label><input id="evName" value="" placeholder="למשל: שבת פרשת נח"></div>
     ${ms.length?'':'<p class="err-text">עוד אין מתפללים ברשימה. הוסף מתפללים קודם.</p>'}
     <div class="ev-head"><span>כיבוד</span><span>מתפלל</span><span>סכום</span><span></span></div>
     <div id="evRows" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -615,7 +627,7 @@ function eventForm(){
     <div class="ev-total"><span id="evCount">0 חיובים</span><span class="num" id="evSum">₪0</span></div>
     <p class="err-text" id="evErr"></p>
     <div class="row-btns"><button class="primary" id="evSave">שמור את כל החיובים</button></div>`,el=>{
-    const rowsEl=$('#evRows',el);
+    const rowsEl=$('#evRows',el), nameIn=$('#evName',el), holSel=$('#evHol',el);
     const isEmpty=()=>$$('.ev-row',rowsEl).every(r=>!$('.evMember',r).value&&!$('.evAmt',r).value);
     function setRows(list){rowsEl.innerHTML=list.map(rowHtml).join('');wire()}
     function totals(){
@@ -631,30 +643,33 @@ function eventForm(){
       totals();
     }
     setRows(EVENT_KINDS[kind].rows);
-    // שם אוטומטי לפי התאריך: פרשת השבוע או החג שחל בשבת
+    // שם אוטומטי לפי התאריך: פרשת השבוע או שם החג. שם שהוקלד ידנית לא נדרס.
     let autoName='';
+    const touched=()=>nameIn.value.trim()&&nameIn.value!==autoName;
+    function setName(v){if(touched())return;autoName=v;nameIn.value=v}
     function autoFill(){
-      const iso=dp.get(), nameIn=$('#evName',el);
-      const touched=nameIn.value.trim()&&nameIn.value!==autoName&&!Object.values(EVENT_KINDS).some(k=>k.prefix&&k.prefix===nameIn.value);
-      if(touched||!iso)return;
-      if(weekday(iso)!==6){nameIn.value=kind==='shabbat'?'':nameIn.value===autoName?'':nameIn.value;autoName='';return}
-      const p=parshaFor(iso); if(!p)return;
-      autoName=p.chag?p.name:'שבת פרשת '+p.name;
-      nameIn.value=autoName;
-      if(p.chag&&kind==='shabbat'&&isEmpty()){kind='holiday';$$('.seg button',el).forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.kind===kind)));setRows(EVENT_KINDS[kind].rows)}
+      const iso=dp.get(); if(!iso)return;
+      const hol=holidayOn(iso), sat=weekday(iso)===6, p=sat?parshaFor(iso):null;
+      if(kind==='holiday'){holSel.value=hol?hol.n:'';setName(hol?hol.n:(p&&p.chag?p.name:''));return}
+      if(!sat){setName('');return}
+      if((hol||(p&&p.chag))&&isEmpty()){setKind('holiday');return}
+      if(p)setName(p.chag?p.name:'שבת פרשת '+p.name);
+    }
+    function setKind(k){
+      kind=k;
+      $$('.seg button',el).forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.kind===k)));
+      $('#evHolWrap',el).hidden=k!=='holiday';
+      $('#evShabNav',el).hidden=k!=='shabbat';
+      if(!touched()){autoName='';nameIn.value=''}
+      if(isEmpty())setRows(EVENT_KINDS[k].rows);
+      if(k==='shabbat'&&weekday(dp.get())!==6)dp.set(defaultShabbatISO()); else autoFill();
     }
     const dp=mountHebPicker($('#evDatePick',el),defaultShabbatISO(),()=>autoFill());
     $('#evPrev',el).onclick=()=>dp.set(shiftShabbat(dp.get(),-1));
     $('#evNext',el).onclick=()=>dp.set(shiftShabbat(dp.get(),1));
+    holSel.onchange=()=>{const h=HOLIDAY_LIST.find(x=>x.n===holSel.value);if(!h)return;if(!touched()){autoName='';nameIn.value=''}dp.set(holidayDate(h))};
+    $$('.seg button',el).forEach(b=>b.onclick=()=>setKind(b.dataset.kind));
     autoFill();
-    $$('.seg button',el).forEach(b=>b.onclick=()=>{
-      kind=b.dataset.kind;
-      $$('.seg button',el).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-      const nameIn=$('#evName',el); const prefixes=Object.values(EVENT_KINDS).map(k=>k.prefix).filter(Boolean);
-      if(!nameIn.value.trim()||prefixes.includes(nameIn.value)){nameIn.value=EVENT_KINDS[kind].prefix;autoName=''}
-      if(kind==='shabbat')autoFill();
-      if(isEmpty())setRows(EVENT_KINDS[kind].rows);
-    });
     $('#evAdd',el).onclick=()=>{rowsEl.insertAdjacentHTML('beforeend',rowHtml('תרומה נוספת'));wire()};
     $('#evSave',el).onclick=async()=>{
       const err=$('#evErr',el);
