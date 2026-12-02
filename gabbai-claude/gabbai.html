@@ -284,7 +284,7 @@ function render(){
   $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===state.tab?'page':'false'));
   const syn=data.settings.synName||'בית הכנסת';
   $('#synName').textContent=syn;
-  $('#hebToday').textContent=hebDate(todayISO());
+  {const pl=parshaLabel(todayISO());$('#hebToday').textContent=hebDate(todayISO())+(pl?' · '+pl:'');}
   const v=$('#view');
   if(fatal){v.innerHTML=`<div class="empty"><h2>${esc(fatal.title)}</h2><p>${esc(fatal.text)}</p></div>`;return}
   if(!(loaded.book&&loaded.members&&loaded.tx)){v.innerHTML=`<div class="loading" id="loadMsg">טוען את הנתונים…</div>`;return}
@@ -474,6 +474,76 @@ function txForm(opts={}){
   });
 }
 
+// ---------- פרשת השבוע ----------
+// טבלאות סדר הפרשיות לפי סוג השנה (קביעות), לפי לוח hebcal. החישוב נעשה כאן, בלי ספרייה חיצונית.
+const PARSHIOT=['בראשית','נח','לך לך','וירא','חיי שרה','תולדות','ויצא','וישלח','וישב','מקץ','ויגש','ויחי','שמות','וארא','בא','בשלח','יתרו','משפטים','תרומה','תצוה','כי תשא','ויקהל','פקודי','ויקרא','צו','שמיני','תזריע','מצורע','אחרי מות','קדושים','אמור','בהר','בחוקותי','במדבר','נשא','בהעלותך','שלח לך','קורח','חוקת','בלק','פינחס','מטות','מסעי','דברים','ואתחנן','עקב','ראה','שופטים','כי תצא','כי תבוא','נצבים','וילך','האזינו'];
+const SEDRA_TYPES=(()=>{
+  const RH='ראש השנה',YK='יום כיפור',SUK='סוכות',CHS='שבת חול המועד סוכות',SHM='שמיני עצרת',
+    PES='פסח',PES1='פסח',CHP='שבת חול המועד פסח',PES7='שביעי של פסח',PES8='אחרון של פסח',SHAV='שבועות';
+  const r=(a,b)=>Array.from({length:b-a+1},(_,k)=>k+a), D=x=>-x;
+  const sV=[51,52,CHS], sH=[52,YK,CHS], sR=[RH,52,SUK,SHM];
+  const r020=r(0,20),r027=r(0,27),r3340=r(33,40),r4349=r(43,49),r4350=r(43,50);
+  const t={
+    '020':[...sV,...r020,D(21),23,24,PES,25,D(26),D(28),30,D(31),...r3340,D(41),...r4349,D(50)],
+    '0220':[...sV,...r020,D(21),23,24,PES,25,D(26),D(28),30,D(31),33,SHAV,...r(34,37),D(38),40,D(41),...r4349,D(50)],
+    '0510':[...sH,...r020,D(21),23,24,PES1,PES8,25,D(26),D(28),30,D(31),...r3340,D(41),...r4350],
+    '0511':[...sH,...r020,D(21),23,24,PES,25,D(26),D(28),...r(30,40),D(41),...r4350],
+    '052':[...sH,...r(0,24),PES7,25,D(26),D(28),30,D(31),...r3340,D(41),...r4350],
+    '070':[...sR,...r020,D(21),23,24,PES7,25,D(26),D(28),30,D(31),...r3340,D(41),...r4350],
+    '072':[...sR,...r020,D(21),23,24,CHP,25,D(26),D(28),30,D(31),...r3340,D(41),...r4349,D(50)],
+    '1200':[...sV,...r027,CHP,...r(28,33),SHAV,...r(34,37),D(38),40,D(41),...r4349,D(50)],
+    '1201':[...sV,...r027,CHP,...r(28,40),D(41),...r4349,D(50)],
+    '1220':[...sV,...r027,PES1,PES8,...r(28,40),D(41),...r4350],
+    '1221':[...sV,...r027,PES,...r(28,50)],
+    '150':[...sH,...r(0,28),PES7,...r(29,50)],
+    '152':[...sH,...r(0,28),CHP,...r(29,49),D(50)],
+    '170':[...sR,...r027,CHP,...r(28,40),D(41),...r4349,D(50)],
+    '1720':[...sR,...r027,CHP,...r(28,33),SHAV,...r(34,37),D(38),40,D(41),...r4349,D(50)],
+  };
+  t['0221']=t['020']; t['0310']=t['0220']; t['0311']=t['020'];
+  t['1310']=t['1220']; t['1311']=t['1221']; t['1721']=t['170'];
+  return t;
+})();
+const DAY=86400000;
+const isoToDay=iso=>Math.round(Date.UTC(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10))/DAY);
+const dayToIso=n=>new Date(n*DAY).toISOString().slice(0,10);
+const rhCache={};
+// היום (במספר ימים) של א' בתשרי של שנה עברית
+function roshHashana(hy){
+  if(rhCache[hy]!==undefined)return rhCache[hy];
+  let n=isoToDay(`${hy-3761}-09-01`);
+  for(let i=0;i<50;i++,n++){const h=hebParts(dayToIso(n));if(h&&h.y===hy&&h.d===1&&h.m==='תשרי')return rhCache[hy]=n}
+  return rhCache[hy]=null;
+}
+const sedraCache={};
+function sedraYear(hy,il){
+  const k=hy+'|'+il; if(sedraCache[k])return sedraCache[k];
+  const rh=roshHashana(hy), next=roshHashana(hy+1);
+  if(rh===null||next===null)return null;
+  const len=next-rh, leap=len>380?1:0, type=len%10===3?0:len%10===4?1:2;
+  const rhDay=new Date(rh*DAY).getUTCDay()+1;
+  let key=`${leap}${rhDay}${type}`; let arr=SEDRA_TYPES[key]; if(!arr)arr=SEDRA_TYPES[key+(il?1:0)];
+  if(!arr)return null;
+  const firstSat=rh+((6-new Date(rh*DAY).getUTCDay()+7)%7);
+  return sedraCache[k]={arr,firstSat};
+}
+// מחזיר {name, chag} של השבת שבתאריך (או השבת הקרובה אחריו)
+function parshaFor(iso,il=data.settings.israel!==false){
+  if(!iso||!hebFmt)return null;
+  let n=isoToDay(iso); n+=(6-new Date(n*DAY).getUTCDay()+7)%7;
+  let hy0=hebParts(dayToIso(n)); if(!hy0)return null;
+  for(const hy of [hy0.y-1,hy0.y]){
+    const sy=sedraYear(hy,il); if(!sy)continue;
+    const idx=(n-sy.firstSat)/7; const v=sy.arr[idx];
+    if(idx<0||v===undefined)continue;
+    if(typeof v==='string')return {name:v,chag:true};
+    if(v>=0)return {name:PARSHIOT[v],chag:false};
+    return {name:PARSHIOT[-v]+'-'+PARSHIOT[-v+1],chag:false};
+  }
+  return null;
+}
+const parshaLabel=iso=>{const p=parshaFor(iso);return p?(p.chag?p.name:'פרשת '+p.name):''};
+
 // ---------- פירוט שבת / חג ----------
 const ALIYOT=['כהן','לוי','שלישי','רביעי','חמישי','שישי','שביעי','מפטיר'];
 const SLOTS=[...ALIYOT,'אחרון','הוספה','הגבהה','גלילה','פתיחת ההיכל','חתן תורה','חתן בראשית','נדר','אחר'];
@@ -498,7 +568,7 @@ function eventForm(){
     <div class="seg" style="grid-template-columns:repeat(3,1fr)" role="group" aria-label="סוג">${Object.entries(EVENT_KINDS).map(([k,v])=>`<button type="button" data-kind="${k}" aria-pressed="${k===kind}">${v.label}</button>`).join('')}</div>
     <div class="two">
       <div class="field"><label for="evDate">תאריך</label><input id="evDate" type="date" value="${lastShabbatISO()}"><span class="hint" id="evHeb">${esc(hebDate(lastShabbatISO()))}</span></div>
-      <div class="field"><label for="evName">שם השבת / החג</label><input id="evName" list="evNames" value="שבת פרשת " placeholder="למשל: שבת פרשת נח"><datalist id="evNames">${HOLIDAYS.map(h=>`<option value="${h}">`).join('')}</datalist></div>
+      <div class="field"><label for="evName">שם השבת / החג</label><input id="evName" list="evNames" value="" placeholder="למשל: שבת פרשת נח"><datalist id="evNames">${HOLIDAYS.map(h=>`<option value="${h}">`).join('')}</datalist></div>
     </div>
     ${ms.length?'':'<p class="err-text">עוד אין מתפללים ברשימה. הוסף מתפללים קודם.</p>'}
     <div class="ev-head"><span>כיבוד</span><span>מתפלל</span><span>סכום</span><span></span></div>
@@ -523,14 +593,27 @@ function eventForm(){
       totals();
     }
     setRows(EVENT_KINDS[kind].rows);
+    // שם אוטומטי לפי התאריך: פרשת השבוע או החג שחל בשבת
+    let autoName='';
+    function autoFill(){
+      const iso=$('#evDate',el).value, nameIn=$('#evName',el);
+      const touched=nameIn.value.trim()&&nameIn.value!==autoName&&!Object.values(EVENT_KINDS).some(k=>k.prefix&&k.prefix===nameIn.value);
+      if(touched||!iso||new Date(iso+'T12:00:00').getDay()!==6)return;
+      const p=parshaFor(iso); if(!p)return;
+      autoName=p.chag?p.name:'שבת פרשת '+p.name;
+      nameIn.value=autoName;
+      if(p.chag&&kind==='shabbat'&&isEmpty()){kind='holiday';$$('.seg button',el).forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.kind===kind)));setRows(EVENT_KINDS[kind].rows)}
+    }
+    autoFill();
     $$('.seg button',el).forEach(b=>b.onclick=()=>{
       kind=b.dataset.kind;
       $$('.seg button',el).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
       const nameIn=$('#evName',el); const prefixes=Object.values(EVENT_KINDS).map(k=>k.prefix).filter(Boolean);
-      if(!nameIn.value.trim()||prefixes.includes(nameIn.value))nameIn.value=EVENT_KINDS[kind].prefix;
+      if(!nameIn.value.trim()||prefixes.includes(nameIn.value)){nameIn.value=EVENT_KINDS[kind].prefix;autoName=''}
+      if(kind==='shabbat')autoFill();
       if(isEmpty())setRows(EVENT_KINDS[kind].rows);
     });
-    $('#evDate',el).oninput=e=>$('#evHeb',el).textContent=hebDate(e.target.value);
+    $('#evDate',el).oninput=e=>{$('#evHeb',el).textContent=hebDate(e.target.value);autoFill()};
     $('#evAdd',el).onclick=()=>{rowsEl.insertAdjacentHTML('beforeend',rowHtml('נדר'));wire()};
     $('#evSave',el).onclick=async()=>{
       const err=$('#evErr',el);
@@ -621,6 +704,7 @@ function viewSettings(){
   const s=data.settings;
   return `<section class="panel"><h2>פרטי בית הכנסת</h2>
       <div class="field"><label for="sName">שם בית הכנסת</label><input id="sName" value="${esc(s.synName)}"></div>
+      <div class="field"><label for="sIsrael">סדר הפרשיות</label><select id="sIsrael"><option value="1" ${s.israel!==false?'selected':''}>ארץ ישראל</option><option value="0" ${s.israel===false?'selected':''}>חוץ לארץ</option></select></div>
       <div class="row-btns"><button class="primary" data-act="save-name">שמור</button></div></section>
     <section class="panel"><h2>רשימות</h2><p class="small muted">מפרידים בין פריטים בפסיק.</p>
       <div class="field"><label for="sP">סוגי חיובים ותרומות</label><textarea id="sP">${esc(s.pledgeCats.join(', '))}</textarea></div>
@@ -744,7 +828,7 @@ function bind(){
     else if(a==='dl-debtors')dlDebtors();
     else if(a==='clear-filter'){state.txF={type:'',member:'',from:'',to:'',q:''};render()}
     else if(a==='backup')backup();
-    else if(a==='save-name'){data.settings.synName=$('#sName').value.trim()||'בית הכנסת';saveSettings().then(ok=>ok&&toast('נשמר'))}
+    else if(a==='save-name'){data.settings.synName=$('#sName').value.trim()||'בית הכנסת';data.settings.israel=$('#sIsrael').value==='1';saveSettings().then(ok=>ok&&toast('נשמר'))}
     else if(a==='save-lists'){const sp=s=>s.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
       data.settings.pledgeCats=sp($('#sP').value);data.settings.expenseCats=sp($('#sE').value);data.settings.methods=sp($('#sM').value);
       saveSettings().then(ok=>ok&&toast('נשמר'))}
