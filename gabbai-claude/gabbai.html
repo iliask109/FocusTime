@@ -624,6 +624,7 @@ function eventForm(){
     <div class="ev-head"><span>כיבוד</span><span>מתפלל</span><span>סכום</span><span></span></div>
     <div id="evRows" style="display:flex;flex-direction:column;gap:6px"></div>
     <div class="row-btns"><button type="button" class="don" id="evAdd">+ הוסף תרומה נוספת</button></div>
+    <div class="field"><label for="evNotes">הערות</label><textarea id="evNotes" placeholder="למשל: בר מצווה של הנכד של כהן, קידוש לעילוי נשמת"></textarea></div>
     <div class="ev-total"><span id="evCount">0 חיובים</span><span class="num" id="evSum">₪0</span></div>
     <p class="err-text" id="evErr"></p>
     <div class="row-btns"><button class="primary" id="evSave">שמור את כל החיובים</button></div>`,el=>{
@@ -675,6 +676,7 @@ function eventForm(){
       const err=$('#evErr',el);
       const date=dp.get()||todayISO();
       const occasion=$('#evName',el).value.trim()||EVENT_KINDS[kind].label;
+      const notes=$('#evNotes',el).value.trim();
       const recs=[]; let bad=false;
       $$('.ev-row',rowsEl).forEach((r,i)=>{
         const mid=$('.evMember',r).value, raw=$('.evAmt',r).value, a=Math.round(parseFloat(raw)*100)/100, slot=$('.evSlot',r).value;
@@ -682,7 +684,7 @@ function eventForm(){
         if(!mid||!(a>0)){bad=true;return}
         recs.push({id:newId()+i,createdAt:Date.now()+i,type:'pledge',memberId:mid,amount:a,date,
           category:TORAH_SLOTS.includes(slot)?'עלייה לתורה':slot==='נדר'||slot==='תרומה נוספת'?'נדר':'כיבודים',
-          method:'',note:`${occasion} · ${slot}`,occasion});
+          method:'',note:`${occasion} · ${slot}`+(notes?` · ${notes}`:''),occasion,eventNotes:notes});
       });
       if(bad){err.textContent='בכל שורה שמילאת צריך גם מתפלל וגם סכום.';return}
       if(!recs.length){err.textContent='לא מולאה אף שורה.';return}
