@@ -40,14 +40,7 @@ p{margin:0}
 .top-in{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .top .heb{font-size:.85rem;opacity:.85;background:none;border:0;color:inherit;padding:4px 0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font:inherit;font-size:.85rem}
 .top .heb svg{width:16px;height:16px}
-.week{flex-basis:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:4px}
-.week button{border:0;border-radius:10px;padding:6px 0 5px;background:color-mix(in srgb,currentColor 10%,transparent);color:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;font:inherit;cursor:pointer;min-width:0}
-.week button small{font-size:.68rem;opacity:.75}
-.week button b{font-size:1rem}
-.week button .ev{font-size:.62rem;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
-.week button.today{background:var(--on-accent);color:var(--accent)}
-.week button.sat{box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent)}
-.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:40px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cal-head h2{font-family:var(--f-display);font-size:1.3rem}
 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .cal-grid .wd{text-align:center;font-size:.75rem;color:var(--muted);padding-bottom:2px}
@@ -64,7 +57,7 @@ p{margin:0}
 
 .wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px calc(96px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
 
-.tabs{position:fixed;bottom:0;left:0;right:0;z-index:10;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:10;display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 .tabs button{border:0;background:none;color:var(--muted);padding:8px 2px 9px;font:inherit;font-size:.78rem;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border-radius:0}
 .tabs svg{width:22px;height:22px}
 .tabs button[aria-current="page"]{color:var(--accent);font-weight:700}
@@ -150,13 +143,14 @@ button.event{background:var(--gold-soft);border-color:var(--gold);color:var(--fg
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
-<header class="top"><div class="top-in"><h1 id="synName">קופת בית הכנסת</h1><button class="heb" id="hebToday" type="button" aria-label="פתח לוח שנה"></button><div class="week" id="weekStrip"></div></div></header>
+<header class="top"><div class="top-in"><h1 id="synName">קופת בית הכנסת</h1><button class="heb" id="hebToday" type="button" aria-label="פתח לוח שנה"></button></div></header>
 <main class="wrap" id="view"><div class="loading">טוען את הנתונים…</div></main>
 <nav class="tabs" id="tabs" aria-label="ניווט">
   <button data-tab="dash" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>ראשי</button>
   <button data-tab="members"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.4 3.4 0 0 1 0 6.4M18 14.7c1.9.7 3.1 2.4 3.5 5.3"/></svg>מתפללים</button>
   <button data-tab="tx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>תנועות</button>
   <button data-tab="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>דוחות</button>
+  <button data-tab="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>לוח שנה</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>הגדרות</button>
 </nav>
 <div id="sheetHost"></div>
@@ -308,7 +302,7 @@ function render(){
   $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===state.tab?'page':'false'));
   const syn=data.settings.synName||'בית הכנסת';
   $('#synName').textContent=syn;
-  {const pl=parshaLabel(todayISO());$('#hebToday').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>${esc(hebDate(todayISO())+(pl?' · '+pl:''))}`;renderWeek();}
+  {const pl=parshaLabel(todayISO());$('#hebToday').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>${esc(hebDate(todayISO())+(pl?' · '+pl:''))}`;}
   const v=$('#view');
   if(fatal){v.innerHTML=`<div class="empty"><h2>${esc(fatal.title)}</h2><p>${esc(fatal.text)}</p></div>`;return}
   if(!(loaded.book&&loaded.members&&loaded.tx)){v.innerHTML=`<div class="loading" id="loadMsg">טוען את הנתונים…</div>`;return}
@@ -319,9 +313,11 @@ function render(){
   else if(state.tab==='members')html+=state.memberId?viewMember(state.memberId):viewMembers();
   else if(state.tab==='tx')html+=viewTx();
   else if(state.tab==='reports')html+=viewReports();
+  else if(state.tab==='calendar')html+=viewCalendar();
   else html+=viewSettings();
   v.innerHTML=html;
   bind();
+  if(state.tab==='calendar')drawCalendar($('#calBody'));
 }
 
 // ---------- ראשי ----------
@@ -632,51 +628,42 @@ function dayInfo(iso){
   if(weekday(iso)===6){const p=parshaFor(iso);if(p){if(!p.chag)parts.push('פרשת '+p.name);else if(p.name!==ev)parts.push(p.name)}}
   return parts.join(' · ');
 }
-function renderWeek(){
-  const el=$('#weekStrip'); if(!el)return;
-  const t=todayISO(), start=isoToDay(t)-weekday(t);
-  let html='';
-  for(let i=0;i<7;i++){
-    const iso=dayToIso(start+i), h=hebParts(iso), lab=dayLabel(iso);
-    html+=`<button type="button" data-cal="${iso}" class="${iso===t?'today':''} ${i===6?'sat':''}" aria-label="${esc(hebDate(iso))}"><small>${WD_SHORT[i]}</small><b>${h?gem(h.d):''}</b><span class="ev">${esc(lab)}</span></button>`;
-  }
-  el.innerHTML=html;
-  $$('[data-cal]',el).forEach(b=>b.onclick=()=>openCalendar(b.dataset.cal));
-}
+// עמוד לוח השנה
 function openCalendar(selIso){
-  let sel=selIso||todayISO();
-  let cur=hebParts(sel);
+  const sel=selIso||todayISO(), h=hebParts(sel);
+  state.cal={sel,y:h.y,m:h.m}; state.tab='calendar'; state.memberId=null; closeSheet(); render(); window.scrollTo(0,0);
+}
+function viewCalendar(){return '<section class="panel" id="calBody"></section>'}
+function drawCalendar(el){
+  if(!state.cal){const h=hebParts(todayISO());state.cal={sel:todayISO(),y:h.y,m:h.m}}
+  const c=state.cal, sel=c.sel;
   const txByDate={}; data.tx.forEach(t=>{(txByDate[t.date]=txByDate[t.date]||[]).push(t)});
-  function draw(el){
-    const days=yearDays(cur.y).filter(x=>x.m===cur.m);
-    const lead=days.length?weekday(days[0].iso):0, t=todayISO();
-    let grid=WD_SHORT.map(w=>`<span class="wd">${w}</span>`).join('')+'<span></span>'.repeat(lead);
-    for(const x of days){
-      const lab=dayLabel(x.iso), [gy,gm,gd]=x.iso.split('-');
-      grid+=`<button type="button" data-day="${x.iso}" class="${weekday(x.iso)===6?'sat':''} ${x.iso===t?'today':''}" aria-pressed="${x.iso===sel}"><b>${gem(x.d)}</b><small>${+gd}/${+gm}</small>${lab?`<span class="ev">${esc(lab)}</span>`:''}${txByDate[x.iso]?'<span class="dot" aria-label="יש רישומים"></span>':''}</button>`;
-    }
-    const list=sortTx(txByDate[sel]||[]), lab=dayLabel(sel), isSat=weekday(sel)===6, isHol=!!holidayOn(sel);
-    el.innerHTML=`<button class="x" id="sheetX2" aria-label="סגור">✕</button>
-      <div class="cal-head"><button type="button" class="sm" id="calPrev" aria-label="חודש קודם">→</button><h2>${esc(cur.m)} ${hebYear(cur.y)}</h2><button type="button" class="sm" id="calNext" aria-label="חודש הבא">←</button></div>
-      <div class="row-btns"><button type="button" class="sm" id="calToday">היום</button></div>
-      <div class="cal-grid">${grid}</div>
-      <div class="cal-day">
-        <h3>יום ${WEEKDAYS[weekday(sel)]}, ${esc(hebDate(sel))}</h3>
-        <p class="small muted">${esc(dayInfo(sel))}</p>
-        <div class="row-btns">${isSat||isHol?'<button class="event" id="calEvent">+ פירוט שבת / חג</button>':''}<button class="primary" id="calTx">+ רישום ליום הזה</button></div>
-        ${list.length?txList(list):'<p class="small muted">אין רישומים ביום הזה.</p>'}
-      </div>`;
-    $('#sheetX2',el).onclick=closeSheet;
-    $$('[data-day]',el).forEach(b=>b.onclick=()=>{sel=b.dataset.day;draw(el)});
-    const months=hebMonths(cur.y);
-    $('#calPrev',el).onclick=()=>{const i=months.indexOf(cur.m);if(i>0)cur={y:cur.y,m:months[i-1]};else{const pm=hebMonths(cur.y-1);cur={y:cur.y-1,m:pm[pm.length-1]}}draw(el)};
-    $('#calNext',el).onclick=()=>{const i=months.indexOf(cur.m);if(i<months.length-1)cur={y:cur.y,m:months[i+1]};else cur={y:cur.y+1,m:hebMonths(cur.y+1)[0]};draw(el)};
-    $('#calToday',el).onclick=()=>{sel=todayISO();cur=hebParts(sel);draw(el)};
-    const ce=$('#calEvent',el); if(ce)ce.onclick=()=>eventForm({date:sel});
-    $('#calTx',el).onclick=()=>txForm({date:sel});
-    $$('[data-tx]',el).forEach(b=>b.onclick=()=>txForm({tx:data.tx.find(t=>t.id===b.dataset.tx)}));
+  const days=yearDays(c.y).filter(x=>x.m===c.m);
+  const lead=days.length?weekday(days[0].iso):0, t=todayISO();
+  let grid=WD_SHORT.map(w=>`<span class="wd">${w}</span>`).join('')+'<span></span>'.repeat(lead);
+  for(const x of days){
+    const lab=dayLabel(x.iso), gd=+x.iso.slice(8,10), gm=+x.iso.slice(5,7);
+    grid+=`<button type="button" data-day="${x.iso}" class="${weekday(x.iso)===6?'sat':''} ${x.iso===t?'today':''}" aria-pressed="${x.iso===sel}"><b>${gem(x.d)}</b><small>${gd}/${gm}</small>${lab?`<span class="ev">${esc(lab)}</span>`:''}${txByDate[x.iso]?'<span class="dot" aria-label="יש רישומים"></span>':''}</button>`;
   }
-  openSheet('<div id="calBody" style="display:flex;flex-direction:column;gap:10px"></div>',el=>{$('#sheetX').hidden=true;draw($('#calBody',el))});
+  const list=sortTx(txByDate[sel]||[]), isSat=weekday(sel)===6, isHol=!!holidayOn(sel);
+  el.innerHTML=`<div class="cal-head"><button type="button" class="sm" id="calPrev" aria-label="חודש קודם">→</button><h2>${esc(c.m)} ${hebYear(c.y)}</h2><button type="button" class="sm" id="calNext" aria-label="חודש הבא">←</button></div>
+    <div class="row-btns"><button type="button" class="sm" id="calToday">היום</button></div>
+    <div class="cal-grid">${grid}</div>
+    <div class="cal-day">
+      <h3>יום ${WEEKDAYS[weekday(sel)]}, ${esc(hebDate(sel))}</h3>
+      <p class="small muted">${esc(dayInfo(sel))}</p>
+      <div class="row-btns">${isSat||isHol?'<button class="event" id="calEvent">+ פירוט שבת / חג</button>':''}<button class="primary" id="calTx">+ רישום ליום הזה</button></div>
+      ${list.length?txList(list):'<p class="small muted">אין רישומים ביום הזה.</p>'}
+    </div>`;
+  const redraw=()=>drawCalendar(el);
+  $$('[data-day]',el).forEach(b=>b.onclick=()=>{c.sel=b.dataset.day;redraw()});
+  const months=hebMonths(c.y);
+  $('#calPrev',el).onclick=()=>{const i=months.indexOf(c.m);if(i>0)c.m=months[i-1];else{const pm=hebMonths(c.y-1);c.y--;c.m=pm[pm.length-1]}redraw()};
+  $('#calNext',el).onclick=()=>{const i=months.indexOf(c.m);if(i<months.length-1)c.m=months[i+1];else{c.y++;c.m=hebMonths(c.y)[0]}redraw()};
+  $('#calToday',el).onclick=()=>{c.sel=todayISO();const h=hebParts(c.sel);c.y=h.y;c.m=h.m;redraw()};
+  const ce=$('#calEvent',el); if(ce)ce.onclick=()=>{if(readOnly){toast('אין לך הרשאת שמירה.');return}eventForm({date:c.sel})};
+  $('#calTx',el).onclick=()=>{if(readOnly){toast('אין לך הרשאת שמירה.');return}txForm({date:c.sel})};
+  $$('[data-tx]',el).forEach(b=>b.onclick=()=>txForm({tx:data.tx.find(t=>t.id===b.dataset.tx)}));
 }
 $('#hebToday').onclick=()=>openCalendar();
 
