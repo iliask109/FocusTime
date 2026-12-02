@@ -423,11 +423,13 @@ function memberForm(m){
 // ---------- טופס רישום ----------
 function txForm(opts={}){
   const ex=opts.tx||null;
-  let type=ex?ex.type:(opts.type||'pledge');
+  let type=ex?ex.type:(opts.type||'payment');
+  // הבטחות נרשמות מפירוט שבת / חג או מכרטיס המתפלל; ברישום חדש רגיל אין אפשרות הבטחה
+  const types=Object.entries(TYPES).filter(([k])=>k!=='pledge'||type==='pledge');
   const t=ex||{memberId:opts.memberId||'',category:'',amount:'',date:opts.date||todayISO(),method:data.settings.methods[0]||'',note:''};
   const ms=data.members.slice().sort(byName);
   openSheet(`<h2>${ex?'עריכת רישום':'רישום חדש'}</h2>
-    <div class="seg" role="group" aria-label="סוג רישום">${Object.entries(TYPES).map(([k,v])=>`<button data-type="${k}" aria-pressed="false">${v.short}</button>`).join('')}</div>
+    <div class="seg" style="grid-template-columns:repeat(${types.length},1fr)" role="group" aria-label="סוג רישום">${types.map(([k,v])=>`<button data-type="${k}" aria-pressed="false">${v.short}</button>`).join('')}</div>
     <p class="hint" id="tHint"></p>
     <div class="field" id="wMember"><label for="fMember" id="lMember">מתפלל</label>
       <select id="fMember"><option value="">בחר מתפלל</option>${ms.map(m=>`<option value="${esc(m.id)}" ${m.id===t.memberId?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="__new">+ מתפלל חדש…</option></select>
