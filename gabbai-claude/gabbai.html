@@ -171,9 +171,10 @@ const TYPES = {
   donation: {label:'תרומה',      short:'תרומה', hint:'תרומה ששולמה במקום, בלי חוב.'},
   expense:  {label:'הוצאה',      short:'הוצאה', hint:'הוצאה של בית הכנסת (חשמל, ניקיון וכו׳).'},
 };
+const REMOVED_CATS=['נדר','דמי חבר','מקומות ישיבה','יזכור','כיבודים'];
 const DEFAULT_SETTINGS = () => ({
   synName:'בית הכנסת',
-  pledgeCats:['עלייה לתורה','נדר','דמי חבר','מקומות ישיבה','קידוש','יזכור','אחר'],
+  pledgeCats:['עלייה לתורה','תפילה','קידוש','אחר'],
   expenseCats:['חשמל ומים','ניקיון','תחזוקה ותיקונים','ספרים ותשמישי קדושה','קידוש וסעודות','אחר'],
   methods:['מזומן',"צ'ק",'העברה בנקאית','אשראי','ביט / פייבוקס'],
 });
@@ -670,6 +671,7 @@ $('#hebToday').onclick=()=>openCalendar();
 // ---------- פירוט שבת / חג ----------
 const ALIYOT=['כהן','לוי','שלישי','רביעי','חמישי','שישי','שביעי','מפטיר'];
 const SLOTS=['ערבית','שחרית',...ALIYOT,'הפטרה','מוסף','מנחה','אחרון','הוספה','הגבהה','גלילה','פתיחת ההיכל','חתן תורה','חתן בראשית','נדר','תרומה נוספת','אחר'];
+const PRAYER_SLOTS=['ערבית','שחרית','מוסף','מנחה'];
 const TORAH_SLOTS=[...ALIYOT,'הפטרה','אחרון','הוספה'];
 const EVENT_KINDS={
   shabbat:{label:'שבת',rows:['ערבית','שחרית','כהן','לוי','שלישי','רביעי','חמישי','שישי','שביעי','הפטרה','מוסף']},
@@ -765,12 +767,12 @@ function eventForm(opts={}){
         if(!mid&&!raw)return;
         if(!mid||!(a>0)){bad=true;return}
         recs.push({id:newId()+i,createdAt:Date.now()+i,type:'pledge',memberId:mid,amount:a,date,
-          category:TORAH_SLOTS.includes(slot)?'עלייה לתורה':slot==='נדר'||slot==='תרומה נוספת'?'נדר':'כיבודים',
+          category:TORAH_SLOTS.includes(slot)?'עלייה לתורה':PRAYER_SLOTS.includes(slot)?'תפילה':'אחר',
           method:'',note:`${occasion} · ${slot}`+(notes?` · ${notes}`:''),occasion,eventNotes:notes});
       });
       if(bad){err.textContent='בכל שורה שמילאת צריך גם מתפלל וגם סכום.';return}
       if(!recs.length){err.textContent='לא מולאה אף שורה.';return}
-      if(!data.settings.pledgeCats.includes('כיבודים')&&recs.some(r=>r.category==='כיבודים')){data.settings.pledgeCats=[...data.settings.pledgeCats,'כיבודים'];await saveSettings()}
+      if(!data.settings.pledgeCats.includes('תפילה')&&recs.some(r=>r.category==='תפילה')){data.settings.pledgeCats=['עלייה לתורה','תפילה',...data.settings.pledgeCats.filter(c=>c!=='עלייה לתורה')];await saveSettings()}
       if(await bulk(recs.map(r=>()=>refs.tx.doc(r.id).set(r)),'שומר הבטחות…'))toast(`נרשמו ${recs.length} הבטחות · ${occasion}`);
     };
   });
@@ -937,8 +939,8 @@ async function loadSample(){
   const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,10)};
   const M=[{name:'דוגמה: משה כהן',phone:'050-0000001'},{name:'דוגמה: יעקב לוי',phone:'052-0000002'},{name:'דוגמה: אברהם מזרחי',phone:''}].map((m,i)=>({...m,id:'sample-m'+i,notes:'',sample:true,createdAt:Date.now()+i}));
   const T=[
-    ['pledge',0,360,'עלייה לתורה','',20],['payment',0,100,'','מזומן',10],['pledge',1,180,'נדר','',15],['payment',1,180,'','העברה בנקאית',5],
-    ['donation',2,500,'קידוש','ביט / פייבוקס',7],['pledge',2,600,'דמי חבר','',30],['expense',-1,320,'חשמל ומים','העברה בנקאית',12],
+    ['pledge',0,360,'עלייה לתורה','',20],['payment',0,100,'','מזומן',10],['pledge',1,180,'תפילה','',15],['payment',1,180,'','העברה בנקאית',5],
+    ['donation',2,500,'קידוש','ביט / פייבוקס',7],['pledge',2,600,'עלייה לתורה','',30],['expense',-1,320,'חשמל ומים','העברה בנקאית',12],
   ].map(([type,mi,amount,category,method,ago],i)=>({id:'sample-t'+i,type,memberId:mi>=0?M[mi].id:'',amount,category,method,note:'נתוני דוגמה',date:d(ago),createdAt:Date.now()+i,sample:true}));
   const ops=[...M.map(m=>()=>refs.members.doc(m.id).set(m)),...T.map(t=>()=>refs.tx.doc(t.id).set(t))];
   if(await bulk(ops,'טוען נתוני דוגמה…'))toast('נטענו נתוני דוגמה');
@@ -1000,6 +1002,8 @@ async function start(){
   refs.book.onSnapshot(s=>{
     const st=s.exists&&s.data().settings?s.data().settings:{};
     data.settings={...DEFAULT_SETTINGS(),...st};
+    // קטגוריות שהוסרו מהרשימה (רישומים ישנים שומרים את הקטגוריה שלהם)
+    data.settings.pledgeCats=(data.settings.pledgeCats||[]).filter(c=>!REMOVED_CATS.includes(c));
     loaded.book=true;done();render();
   },onErr);
   refs.members.onSnapshot(s=>{data.members=s.docs.map(d=>({...d.data(),id:d.id}));loaded.members=true;done();render()},onErr);
