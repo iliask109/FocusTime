@@ -1,0 +1,677 @@
+<title>קופת בית הכנסת</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700&family=Heebo:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one centered column of panels; fixed bottom tab bar on every width; forms open as a bottom sheet. */
+:root{
+  --bg:#f5f3ee; --surface:#ffffff; --sunk:#ece8df; --line:#ddd6c8;
+  --fg:#1f2430; --muted:#6a6f7a;
+  --accent:#1d3557; --on-accent:#ffffff; --gold:#a87a24; --gold-soft:#f5ead2;
+  --in:#1f7a48; --in-soft:#e2f1e7; --out:#b23a2b; --out-soft:#f8e3df; --neutral-soft:#e7ebf2;
+  --f-display:"Frank Ruhl Libre","Heebo",Georgia,serif;
+  --f-body:"Heebo",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --r:12px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12151b; --surface:#1a1f27; --sunk:#232a34; --line:#303846;
+  --fg:#e9ecf1; --muted:#9aa3b1;
+  --accent:#8fb2e0; --on-accent:#0f1724; --gold:#dcae55; --gold-soft:#3a3122;
+  --in:#62cf91; --in-soft:#1b3427; --out:#f08a7a; --out-soft:#3e2420; --neutral-soft:#26303d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151b; --surface:#1a1f27; --sunk:#232a34; --line:#303846;
+  --fg:#e9ecf1; --muted:#9aa3b1;
+  --accent:#8fb2e0; --on-accent:#0f1724; --gold:#dcae55; --gold-soft:#3a3122;
+  --in:#62cf91; --in-soft:#1b3427; --out:#f08a7a; --out-soft:#3e2420; --neutral-soft:#26303d; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5;direction:rtl}
+h1,h2,h3{margin:0;text-wrap:balance}
+h1{font-family:var(--f-display);font-size:1.45rem;font-weight:700}
+h2{font-size:1.08rem;font-weight:600}
+h3{font-size:.98rem;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-weight:600}
+.in{color:var(--in)} .out{color:var(--out)}
+[hidden]{display:none!important}
+
+.top{background:var(--accent);color:var(--on-accent);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:14px}
+.top-in{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.top .heb{font-size:.85rem;opacity:.8}
+
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px calc(96px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:10;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.tabs button{border:0;background:none;color:var(--muted);padding:8px 2px 9px;font:inherit;font-size:.78rem;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border-radius:0}
+.tabs svg{width:22px;height:22px}
+.tabs button[aria-current="page"]{color:var(--accent);font-weight:700}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.kpi{padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi + .kpi{border-inline-start:1px solid var(--line)}
+.kpi .l{font-size:.78rem;color:var(--muted)}
+.kpi .v{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(3){border-inline-start:0}.kpi:nth-child(n+3){border-top:1px solid var(--line)}}
+
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:9px 14px}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+button.pledge{background:var(--out-soft);border-color:var(--out);color:var(--out);font-weight:600}
+button.pay{background:var(--in-soft);border-color:var(--in);color:var(--in);font-weight:600}
+button.don{background:var(--gold-soft);border-color:var(--gold);color:var(--gold);font-weight:600}
+button.danger{background:transparent;border-color:var(--out);color:var(--out)}
+button.sm{padding:6px 11px;font-size:.85rem}
+button:disabled{opacity:.5;cursor:default}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap}
+.row-btns > *{flex:1 1 auto}
+a.btnlink{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:9px 14px;color:var(--fg);background:var(--surface);flex:1 1 auto}
+
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;min-width:0}
+textarea{min-height:64px;resize:vertical}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field > label{font-size:.82rem;color:var(--muted);font-weight:500}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input.amount{font-size:1.4rem;font-weight:700;direction:ltr;text-align:right}
+
+.list{display:flex;flex-direction:column}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:right;width:100%;color:var(--fg)}
+.item:last-child{border-bottom:0}
+.item:hover{background:var(--sunk)}
+.item .t{min-width:0}
+.item .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .sub{font-size:.82rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:99px;margin-inline-end:6px;vertical-align:1px}
+.pill.pledge{background:var(--out-soft);color:var(--out)}
+.pill.payment{background:var(--in-soft);color:var(--in)}
+.pill.donation{background:var(--gold-soft);color:var(--gold)}
+.pill.expense{background:var(--neutral-soft);color:var(--muted)}
+
+.empty{border:1px dashed var(--line);border-radius:var(--r);padding:22px 16px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:center}
+.notice{background:var(--gold-soft);border-radius:var(--r);padding:10px 14px;font-size:.9rem;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.notice.err{background:var(--out-soft);color:var(--fg)}
+.err-text{color:var(--out);font-size:.88rem;min-height:1.2em}
+
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th{font-weight:500;color:var(--muted);font-size:.78rem;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.bal{text-align:left}
+.bal .v{font-size:1.6rem;font-weight:700;direction:ltr;font-variant-numeric:tabular-nums}
+
+.sheet-bg{position:fixed;inset:0;z-index:30;background:rgba(10,14,20,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:540px;max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px;position:relative}
+@media (min-width:640px){.sheet-bg{align-items:center}.sheet{border-radius:18px}}
+.sheet .x{position:absolute;top:10px;left:10px;border:0;background:var(--sunk);width:34px;height:34px;border-radius:10px;padding:0;color:var(--muted)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--sunk);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;padding:8px 2px;font-size:.9rem}
+.seg button[aria-pressed="true"]{background:var(--surface);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.hint{font-size:.82rem;color:var(--muted)}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 18px;border-radius:99px;font-size:.9rem;z-index:40}
+.loading{padding:40px 16px;text-align:center;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="top"><div class="top-in"><h1 id="synName">קופת בית הכנסת</h1><span class="heb" id="hebToday"></span></div></header>
+<main class="wrap" id="view"><div class="loading">טוען את הנתונים…</div></main>
+<nav class="tabs" id="tabs" aria-label="ניווט">
+  <button data-tab="dash" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>ראשי</button>
+  <button data-tab="members"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.4 3.4 0 0 1 0 6.4M18 14.7c1.9.7 3.1 2.4 3.5 5.3"/></svg>מתפללים</button>
+  <button data-tab="tx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>תנועות</button>
+  <button data-tab="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>דוחות</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>הגדרות</button>
+</nav>
+<div id="sheetHost"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+/*
+ * קופת בית הכנסת — ניהול כספים לגבאי.
+ * הנתונים נשמרים ב-Claude, באזור הפרטי של כל משתמש (data/users/<id>/).
+ * לאזור הזה אין גישה לאף אחד אחר — גם לא לבעלים של האפליקציה.
+ */
+(function(){
+'use strict';
+
+const TYPES = {
+  pledge:   {label:'חיוב / נדר', short:'חיוב',  hint:'כסף שהמתפלל התחייב לשלם. נכנס לחוב שלו.'},
+  payment:  {label:'תשלום חוב',  short:'תשלום', hint:'תשלום על חשבון חוב קיים. מקטין את החוב.'},
+  donation: {label:'תרומה',      short:'תרומה', hint:'תרומה ששולמה במקום, בלי חוב.'},
+  expense:  {label:'הוצאה',      short:'הוצאה', hint:'הוצאה של בית הכנסת (חשמל, ניקיון וכו׳).'},
+};
+const DEFAULT_SETTINGS = () => ({
+  synName:'בית הכנסת',
+  pledgeCats:['עלייה לתורה','נדר','דמי חבר','מקומות ישיבה','קידוש','יזכור','אחר'],
+  expenseCats:['חשמל ומים','ניקיון','תחזוקה ותיקונים','ספרים ותשמישי קדושה','קידוש וסעודות','אחר'],
+  methods:['מזומן',"צ'ק",'העברה בנקאית','אשראי','ביט / פייבוקס'],
+});
+
+// ---------- מצב ----------
+let db=null, downloads=null, uid=null, isOwner=false;
+let refs=null;
+let data={settings:DEFAULT_SETTINGS(), members:[], tx:[]};
+let loaded={book:false, members:false, tx:false};
+let fatal=null;      // הודעת חסימה (לא מחובר / אין הרשאה)
+let readOnly=false;
+let state={tab:'dash', memberId:null, memberSearch:'', txF:{type:'',member:'',from:'',to:'',q:''}, year:String(new Date().getFullYear())};
+
+// ---------- עזרים ----------
+const $=(s,el=document)=>el.querySelector(s);
+const $$=(s,el=document)=>Array.from(el.querySelectorAll(s));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const todayISO=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const nis=n=>'₪'+Number(n||0).toLocaleString('he-IL',{maximumFractionDigits:2});
+const fmtDate=iso=>{if(!iso)return'';const[y,m,d]=iso.split('-');return `${d}/${m}/${y}`};
+let hebFmt=null; try{hebFmt=new Intl.DateTimeFormat('he-IL-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'})}catch(e){}
+const hebDate=iso=>{if(!hebFmt||!iso)return'';try{return hebFmt.format(new Date(iso+'T12:00:00'))}catch(e){return''}};
+const byName=(a,b)=>a.name.localeCompare(b.name,'he');
+const memberById=id=>data.members.find(m=>m.id===id);
+const memberName=id=>(memberById(id)||{}).name||'';
+const sortTx=l=>l.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0));
+function balanceOf(id){let b=0;for(const t of data.tx){if(t.memberId!==id)continue;if(t.type==='pledge')b+=t.amount;else if(t.type==='payment')b-=t.amount}return Math.round(b*100)/100}
+function totalsOf(id){const r={pledge:0,payment:0,donation:0};for(const t of data.tx)if(t.memberId===id&&r[t.type]!==undefined)r[t.type]+=t.amount;return r}
+function debtors(){return data.members.map(m=>({m,b:balanceOf(m.id)})).filter(x=>x.b>0).sort((a,b)=>b.b-a.b)}
+
+function toast(msg){const el=$('#toast');el.textContent=msg;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2400)}
+
+// ---------- כתיבה ל-Claude ----------
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function withRetry(fn){
+  for(let i=0;;i++){
+    try{return await fn()}
+    catch(e){
+      const code=e&&e.code;
+      if((code==='unavailable'||code==='resource_exhausted')&&i<4){await sleep(400*(i+1)+Math.random()*300);continue}
+      throw e;
+    }
+  }
+}
+function writeError(e){
+  const code=e&&e.code;
+  if(code==='invalid_argument'){readOnly=true;render();return 'אין לך הרשאה לשמור כאן. בקש מהמנהל לשתף איתך את האפליקציה כ"עורך".'}
+  if(code==='quota_exceeded')return 'נגמר המקום לנתונים. מחק רישומים ישנים או פנה למנהל.';
+  if(code==='revoked')return 'הגישה לאפליקציה בוטלה.';
+  return 'השמירה נכשלה. בדוק את החיבור לאינטרנט ונסה שוב.';
+}
+async function saveDoc(col,obj){
+  const i=data[col].findIndex(x=>x.id===obj.id);
+  if(i>=0)data[col][i]=obj;else data[col].push(obj);
+  render();
+  try{await withRetry(()=>refs[col].doc(obj.id).set(obj));return true}
+  catch(e){toast(writeError(e));return false}
+}
+async function deleteDoc(col,id){
+  data[col]=data[col].filter(x=>x.id!==id);
+  render();
+  try{await withRetry(()=>refs[col].doc(id).delete());return true}
+  catch(e){toast(writeError(e));return false}
+}
+async function saveSettings(){
+  render();
+  try{await withRetry(()=>refs.book.set({settings:data.settings}));return true}
+  catch(e){toast(writeError(e));return false}
+}
+
+// ---------- חלון (sheet) ----------
+let sheetCleanup=null;
+function openSheet(html,onMount){
+  closeSheet();
+  const host=$('#sheetHost');
+  host.innerHTML=`<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true"><button class="x" id="sheetX" aria-label="סגור">✕</button>${html}</div></div>`;
+  $('#sheetX').onclick=closeSheet;
+  $('#sheetBg').addEventListener('click',e=>{if(e.target.id==='sheetBg')closeSheet()});
+  const onKey=e=>{if(e.key==='Escape')closeSheet()};
+  document.addEventListener('keydown',onKey);
+  sheetCleanup=()=>document.removeEventListener('keydown',onKey);
+  if(onMount)onMount($('.sheet',host));
+}
+function closeSheet(){if(sheetCleanup)sheetCleanup();sheetCleanup=null;$('#sheetHost').innerHTML=''}
+// אישור בתוך הדף (הדפדפן כאן לא מציג confirm/prompt)
+function ask({title,text='',ok='אישור',danger=false,typeWord=null}){
+  return new Promise(resolve=>{
+    openSheet(`<h2>${esc(title)}</h2>${text?`<p class="muted">${esc(text)}</p>`:''}
+      ${typeWord?`<div class="field"><label for="askIn">כדי לאשר, הקלד: ${esc(typeWord)}</label><input id="askIn" autocomplete="off"></div>`:''}
+      <div class="row-btns"><button id="askOk" class="${danger?'danger':'primary'}">${esc(ok)}</button><button id="askNo">ביטול</button></div>`,el=>{
+      const okB=$('#askOk',el);
+      if(typeWord){okB.disabled=true;$('#askIn',el).oninput=e=>okB.disabled=e.target.value.trim()!==typeWord}
+      okB.onclick=()=>{closeSheet();resolve(true)};
+      $('#askNo',el).onclick=()=>{closeSheet();resolve(false)};
+      $('#sheetX').onclick=()=>{closeSheet();resolve(false)};
+    });
+  });
+}
+
+// ---------- ניווט ----------
+$$('#tabs button').forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;state.memberId=null;render();window.scrollTo(0,0)});
+
+function render(){
+  $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===state.tab?'page':'false'));
+  const syn=data.settings.synName||'בית הכנסת';
+  $('#synName').textContent=syn;
+  $('#hebToday').textContent=hebDate(todayISO());
+  const v=$('#view');
+  if(fatal){v.innerHTML=`<div class="empty"><h2>${esc(fatal.title)}</h2><p>${esc(fatal.text)}</p></div>`;return}
+  if(!(loaded.book&&loaded.members&&loaded.tx)){v.innerHTML=`<div class="loading" id="loadMsg">טוען את הנתונים…</div>`;return}
+  let html='';
+  if(readOnly)html+=`<div class="notice err">אין לך הרשאת שמירה באפליקציה הזו. בקש מהמנהל לשתף אותה איתך כ"עורך".</div>`;
+  if(data.members.some(m=>m.sample))html+=`<div class="notice"><span>מוצגים נתוני דוגמה. מחק אותם לפני שמתחילים לעבוד.</span><button class="sm danger" data-act="clear-sample">מחק נתוני דוגמה</button></div>`;
+  if(state.tab==='dash')html+=viewDash();
+  else if(state.tab==='members')html+=state.memberId?viewMember(state.memberId):viewMembers();
+  else if(state.tab==='tx')html+=viewTx();
+  else if(state.tab==='reports')html+=viewReports();
+  else html+=viewSettings();
+  v.innerHTML=html;
+  bind();
+}
+
+// ---------- ראשי ----------
+function viewDash(){
+  const year=String(new Date().getFullYear());
+  let inY=0,outY=0,inAll=0,outAll=0;
+  for(const t of data.tx){const y=(t.date||'').startsWith(year);
+    if(t.type==='payment'||t.type==='donation'){inAll+=t.amount;if(y)inY+=t.amount}
+    if(t.type==='expense'){outAll+=t.amount;if(y)outY+=t.amount}}
+  const ds=debtors(), totalDebt=ds.reduce((s,x)=>s+x.b,0);
+  const recent=sortTx(data.tx).slice(0,8);
+  if(!data.members.length&&!data.tx.length){
+    return `<div class="empty"><h2>ברוך הבא לקופת בית הכנסת</h2>
+      <p>מתחילים בהוספת המתפללים. אחר כך רושמים חיובים (עליות, נדרים, דמי חבר), תשלומים ותרומות, והאפליקציה מחשבת לבד מי חייב וכמה.</p>
+      <div class="row-btns" style="width:100%;max-width:420px"><button class="primary" data-act="new-member">הוסף מתפלל ראשון</button><button data-act="load-sample">טען נתוני דוגמה</button></div></div>`;
+  }
+  return `<div class="row-btns"><button class="primary" data-act="new-tx">+ רישום חדש</button><button data-act="new-member">+ מתפלל חדש</button></div>
+    <div class="kpis">
+      <div class="kpi"><span class="l">הכנסות ${year}</span><span class="v in">${nis(inY)}</span></div>
+      <div class="kpi"><span class="l">חובות פתוחים</span><span class="v out">${nis(totalDebt)}</span></div>
+      <div class="kpi"><span class="l">הוצאות ${year}</span><span class="v">${nis(outY)}</span></div>
+      <div class="kpi"><span class="l">יתרה בקופה</span><span class="v">${nis(inAll-outAll)}</span></div>
+    </div>
+    <section class="panel"><div class="panel-head"><h2>חייבים (${ds.length})</h2>${ds.length>8?'<button class="sm" data-goto="reports">לרשימה המלאה</button>':''}</div>
+      ${ds.length?`<div class="list">${ds.slice(0,8).map(({m,b})=>memberRow(m,b)).join('')}</div>`:'<p class="muted">אין חובות פתוחים.</p>'}</section>
+    <section class="panel"><div class="panel-head"><h2>תנועות אחרונות</h2>${data.tx.length>8?'<button class="sm" data-goto="tx">הכל</button>':''}</div>
+      ${recent.length?txList(recent):'<p class="muted">עוד אין רישומים. לחץ על "רישום חדש" כדי להתחיל.</p>'}</section>`;
+}
+function memberRow(m,b){
+  return `<button class="item" data-member="${esc(m.id)}"><span class="t"><span class="nm">${esc(m.name)}</span><span class="sub">${esc(m.phone||'')}</span></span>
+    <span class="num ${b>0?'out':'in'}">${b>0?nis(b):b<0?'זכות '+nis(-b):'✓'}</span></button>`;
+}
+function txList(list,showMember=true){
+  return `<div class="list">${list.map(t=>`<button class="item" data-tx="${esc(t.id)}"><span class="t">
+    <span class="nm"><span class="pill ${t.type}">${TYPES[t.type].short}</span>${showMember&&t.memberId?esc(memberName(t.memberId)):''}${t.category?(showMember&&t.memberId?` <span class="muted">· ${esc(t.category)}</span>`:esc(t.category)):''}</span>
+    <span class="sub">${fmtDate(t.date)}${t.method?' · '+esc(t.method):''}${t.note?' · '+esc(t.note):''}</span></span>
+    <span class="num ${t.type==='pledge'?'out':t.type==='expense'?'':'in'}">${t.type==='expense'?'−':''}${nis(t.amount)}</span></button>`).join('')}</div>`;
+}
+
+// ---------- מתפללים ----------
+function viewMembers(){
+  const q=state.memberSearch.trim();
+  let list=data.members.slice().sort(byName);
+  if(q)list=list.filter(m=>(m.name+' '+(m.phone||'')).includes(q));
+  return `<div class="row-btns"><button class="primary" data-act="new-member">+ הוסף מתפלל</button></div>
+    <input id="mSearch" type="search" placeholder="חיפוש לפי שם או טלפון" value="${esc(state.memberSearch)}" aria-label="חיפוש מתפלל">
+    <section class="panel">${list.length?`<div class="list">${list.map(m=>memberRow(m,balanceOf(m.id))).join('')}</div>`:`<p class="muted">${q?'לא נמצאו תוצאות.':'עוד אין מתפללים ברשימה.'}</p>`}</section>
+    <p class="small muted">סה"כ ${data.members.length} מתפללים</p>`;
+}
+function waLink(m){
+  let p=(m.phone||'').replace(/\D/g,'');
+  if(p.startsWith('0'))p='972'+p.slice(1);
+  const msg=`שלום ${m.name},\nתזכורת ידידותית מ${data.settings.synName}: יתרת החוב שלך עומדת על ${nis(balanceOf(m.id))}.\nתודה רבה ותזכו למצוות!`;
+  return `https://wa.me/${p}?text=${encodeURIComponent(msg)}`;
+}
+function viewMember(id){
+  const m=memberById(id);
+  if(!m){state.memberId=null;return viewMembers()}
+  const b=balanceOf(id), tt=totalsOf(id);
+  const list=sortTx(data.tx.filter(t=>t.memberId===id));
+  return `<div><button class="sm" data-act="back">→ חזרה לרשימה</button></div>
+    <section class="panel">
+      <div class="mhead"><div><h2 style="font-size:1.3rem">${esc(m.name)}</h2>
+        ${m.phone?`<p class="muted" style="user-select:all">${esc(m.phone)}</p>`:''}${m.notes?`<p class="muted small">${esc(m.notes)}</p>`:''}</div>
+        <div class="bal"><div class="small muted">${b>0?'יתרת חוב':b<0?'יתרת זכות':'יתרה'}</div><div class="v ${b>0?'out':'in'}">${nis(Math.abs(b))}</div></div></div>
+      <p class="small muted">חיובים ${nis(tt.pledge)} · שולם ${nis(tt.payment)} · תרומות ${nis(tt.donation)}</p>
+      <div class="row-btns"><button class="pledge" data-act="new-tx" data-type="pledge" data-mid="${esc(id)}">+ חיוב</button><button class="pay" data-act="new-tx" data-type="payment" data-mid="${esc(id)}">+ תשלום</button><button class="don" data-act="new-tx" data-type="donation" data-mid="${esc(id)}">+ תרומה</button></div>
+      <div class="row-btns">${b>0&&m.phone?`<a class="btnlink" href="${esc(waLink(m))}" target="_blank" rel="noopener">תזכורת בוואטסאפ</a>`:''}<button data-act="dl-member" data-mid="${esc(id)}">הורד כרטסת</button><button data-act="edit-member" data-mid="${esc(id)}">ערוך פרטים</button></div>
+    </section>
+    <section class="panel"><h2>היסטוריה (${list.length})</h2>${list.length?txList(list,false):'<p class="muted">אין רישומים.</p>'}</section>`;
+}
+function memberForm(m){
+  const isNew=!m; m=m||{name:'',phone:'',notes:''};
+  openSheet(`<h2>${isNew?'מתפלל חדש':'עריכת מתפלל'}</h2>
+    <div class="field"><label for="fName">שם מלא</label><input id="fName" value="${esc(m.name)}" autocomplete="off"></div>
+    <div class="field"><label for="fPhone">טלפון</label><input id="fPhone" type="tel" value="${esc(m.phone)}"></div>
+    <div class="field"><label for="fNotes">הערות</label><textarea id="fNotes">${esc(m.notes)}</textarea></div>
+    <p class="err-text" id="fErr"></p>
+    <div class="row-btns"><button class="primary" id="fSave">שמור</button>${isNew?'':'<button class="danger" id="fDel">מחק מתפלל</button>'}</div>`,el=>{
+    $('#fName',el).focus();
+    let dupOk=false;
+    $('#fSave',el).onclick=async()=>{
+      const name=$('#fName',el).value.trim();
+      if(!name){$('#fErr',el).textContent='יש להזין שם.';return}
+      if(isNew&&!dupOk&&data.members.some(x=>x.name===name)){$('#fErr',el).textContent='כבר יש מתפלל בשם הזה. לחץ "שמור" שוב כדי להוסיף בכל זאת.';dupOk=true;return}
+      const rec={...m,name,phone:$('#fPhone',el).value.trim(),notes:$('#fNotes',el).value.trim()};
+      if(isNew){rec.id=newId();rec.createdAt=Date.now();state.tab='members';state.memberId=rec.id}
+      closeSheet();
+      if(await saveDoc('members',rec))toast('נשמר');
+    };
+    const del=$('#fDel',el);
+    if(del)del.onclick=async()=>{
+      const own=data.tx.filter(t=>t.memberId===m.id);
+      if(!await ask({title:`למחוק את ${m.name}?`,text:own.length?`יימחקו גם ${own.length} הרישומים שלו.`:'',ok:'מחק',danger:true}))return;
+      state.memberId=null;
+      for(const t of own)await deleteDoc('tx',t.id);
+      if(await deleteDoc('members',m.id))toast('נמחק');
+    };
+  });
+}
+
+// ---------- טופס רישום ----------
+function txForm(opts={}){
+  const ex=opts.tx||null;
+  let type=ex?ex.type:(opts.type||'pledge');
+  const t=ex||{memberId:opts.memberId||'',category:'',amount:'',date:todayISO(),method:data.settings.methods[0]||'',note:''};
+  const ms=data.members.slice().sort(byName);
+  openSheet(`<h2>${ex?'עריכת רישום':'רישום חדש'}</h2>
+    <div class="seg" role="group" aria-label="סוג רישום">${Object.entries(TYPES).map(([k,v])=>`<button data-type="${k}" aria-pressed="false">${v.short}</button>`).join('')}</div>
+    <p class="hint" id="tHint"></p>
+    <div class="field" id="wMember"><label for="fMember" id="lMember">מתפלל</label>
+      <select id="fMember"><option value="">בחר מתפלל</option>${ms.map(m=>`<option value="${esc(m.id)}" ${m.id===t.memberId?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="__new">+ מתפלל חדש…</option></select>
+      <div id="newMemberBox" class="two" hidden><input id="fNewName" placeholder="שם המתפלל החדש"><button id="fNewAdd" class="sm">הוסף</button></div>
+      <span class="hint" id="mBal"></span></div>
+    <div class="two">
+      <div class="field"><label for="fAmount">סכום (₪)</label><input id="fAmount" class="amount" type="number" inputmode="decimal" min="0" step="any" value="${esc(t.amount)}"></div>
+      <div class="field"><label for="fDate">תאריך</label><input id="fDate" type="date" value="${esc(t.date)}"></div>
+    </div>
+    <div class="field" id="wCat"><label for="fCat">סוג / קטגוריה</label><select id="fCat"></select></div>
+    <div class="field" id="wMethod"><label for="fMethod">אמצעי תשלום</label><select id="fMethod">${data.settings.methods.map(x=>`<option ${x===t.method?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
+    <div class="field"><label for="fNote">הערה</label><input id="fNote" value="${esc(t.note)}" placeholder="למשל: פרשת נח, מספר צ'ק"></div>
+    <p class="err-text" id="fErr"></p>
+    <div class="row-btns"><button class="primary" id="fSave">שמור</button>
+      ${ex&&(ex.type==='payment'||ex.type==='donation')?'<button id="fRcpt">הורד אישור תשלום</button>':''}
+      ${ex?'<button class="danger" id="fDel">מחק</button>':''}</div>`,el=>{
+    const sel=$('#fMember',el), cat=$('#fCat',el), amt=$('#fAmount',el);
+    function fillCats(){
+      const cats=type==='expense'?data.settings.expenseCats:data.settings.pledgeCats;
+      const all=t.category&&!cats.includes(t.category)?[t.category,...cats]:cats;
+      cat.innerHTML='<option value="">ללא</option>'+all.map(c=>`<option ${c===t.category?'selected':''}>${esc(c)}</option>`).join('');
+    }
+    function showBal(){
+      const id=sel.value; const b=id&&id!=='__new'?balanceOf(id):null;
+      $('#mBal',el).textContent=b===null?'':b>0?`יתרת חוב נוכחית: ${nis(b)}`:b<0?`יתרת זכות: ${nis(-b)}`:'אין חוב פתוח';
+      if(type==='payment'&&b>0&&!ex&&!amt.value)amt.value=String(b);
+    }
+    function applyType(){
+      $$('.seg button',el).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.type===type)));
+      $('#tHint',el).textContent=TYPES[type].hint;
+      $('#wMember',el).hidden=type==='expense';
+      $('#lMember',el).textContent=type==='donation'?'תורם (לא חובה)':'מתפלל';
+      $('#wMethod',el).hidden=type==='pledge';
+      $('#wCat',el).hidden=type==='payment';
+      fillCats();showBal();
+    }
+    $$('.seg button',el).forEach(b=>b.onclick=()=>{type=b.dataset.type;applyType()});
+    sel.onchange=()=>{const isNew=sel.value==='__new';$('#newMemberBox',el).hidden=!isNew;if(isNew)$('#fNewName',el).focus();showBal()};
+    $('#fNewAdd',el).onclick=async()=>{
+      const name=$('#fNewName',el).value.trim(); if(!name)return;
+      const nm={id:newId(),name,phone:'',notes:'',createdAt:Date.now()};
+      const o=document.createElement('option');o.value=nm.id;o.textContent=name;sel.insertBefore(o,sel.lastElementChild);sel.value=nm.id;
+      $('#newMemberBox',el).hidden=true;showBal();
+      saveDoc('members',nm);
+    };
+    applyType();
+    $('#fSave',el).onclick=async()=>{
+      const err=$('#fErr',el);
+      const amount=Math.round(parseFloat(amt.value)*100)/100;
+      if(!(amount>0)){err.textContent='יש להזין סכום גדול מאפס.';return}
+      const memberId=type==='expense'?'':(sel.value==='__new'?'':sel.value);
+      if((type==='pledge'||type==='payment')&&!memberId){err.textContent='יש לבחור מתפלל.';return}
+      const rec={...(ex||{id:newId(),createdAt:Date.now()}),type,memberId,amount,
+        date:$('#fDate',el).value||todayISO(),
+        category:type==='payment'?'':cat.value,
+        method:type==='pledge'?'':$('#fMethod',el).value,
+        note:$('#fNote',el).value.trim()};
+      closeSheet();
+      if(await saveDoc('tx',rec))toast('נשמר');
+    };
+    const del=$('#fDel',el);
+    if(del)del.onclick=async()=>{if(!await ask({title:'למחוק את הרישום?',ok:'מחק',danger:true}))return;if(await deleteDoc('tx',ex.id))toast('נמחק')};
+    const rc=$('#fRcpt',el); if(rc)rc.onclick=()=>dlReceipt(ex);
+  });
+}
+
+// ---------- תנועות ----------
+function filteredTx(){
+  const f=state.txF;
+  return sortTx(data.tx.filter(t=>{
+    if(f.type&&t.type!==f.type)return false;
+    if(f.member&&t.memberId!==f.member)return false;
+    if(f.from&&t.date<f.from)return false;
+    if(f.to&&t.date>f.to)return false;
+    if(f.q&&![memberName(t.memberId),t.category,t.note,t.method].join(' ').includes(f.q))return false;
+    return true;
+  }));
+}
+function viewTx(){
+  const f=state.txF, list=filteredTx();
+  const s={pledge:0,payment:0,donation:0,expense:0}; list.forEach(t=>s[t.type]+=t.amount);
+  return `<div class="row-btns"><button class="primary" data-act="new-tx">+ רישום חדש</button></div>
+    <section class="panel">
+      <div class="filters">
+        <select id="ftType" aria-label="סוג"><option value="">כל הסוגים</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${f.type===k?'selected':''}>${v.label}</option>`).join('')}</select>
+        <select id="ftMember" aria-label="מתפלל"><option value="">כל המתפללים</option>${data.members.slice().sort(byName).map(m=>`<option value="${esc(m.id)}" ${f.member===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
+        <input id="ftFrom" type="date" value="${esc(f.from)}" aria-label="מתאריך">
+        <input id="ftTo" type="date" value="${esc(f.to)}" aria-label="עד תאריך">
+        <input id="ftQ" type="search" placeholder="חיפוש חופשי" value="${esc(f.q)}" aria-label="חיפוש">
+      </div>
+      <p class="small muted">${list.length} רישומים · חיובים ${nis(s.pledge)} · תשלומים ${nis(s.payment)} · תרומות ${nis(s.donation)} · הוצאות ${nis(s.expense)}</p>
+      <div class="row-btns"><button class="sm" data-act="clear-filter">נקה סינון</button><button class="sm" data-act="dl-tx">הורד לאקסל</button></div>
+    </section>
+    <section class="panel">${list.length?txList(list):'<p class="muted">אין רישומים.</p>'}</section>`;
+}
+
+// ---------- דוחות ----------
+function viewReports(){
+  const years=new Set([String(new Date().getFullYear())]); data.tx.forEach(t=>t.date&&years.add(t.date.slice(0,4)));
+  const y=state.year, inY=t=>y==='all'||(t.date||'').startsWith(y), txs=data.tx.filter(inY);
+  const byType={pledge:0,payment:0,donation:0,expense:0}, byCat={}, byMonth={};
+  for(const t of txs){
+    byType[t.type]+=t.amount;
+    if(t.type!=='payment'){const k=TYPES[t.type].short+' · '+(t.category||'ללא קטגוריה');byCat[k]=(byCat[k]||0)+t.amount}
+    const mk=(t.date||'').slice(0,7); byMonth[mk]=byMonth[mk]||{i:0,o:0,p:0};
+    if(t.type==='payment'||t.type==='donation')byMonth[mk].i+=t.amount; else if(t.type==='expense')byMonth[mk].o+=t.amount; else byMonth[mk].p+=t.amount;
+  }
+  const income=byType.payment+byType.donation, ds=debtors();
+  const donors=data.members.map(m=>({m,s:txs.filter(t=>t.memberId===m.id&&(t.type==='payment'||t.type==='donation')).reduce((a,t)=>a+t.amount,0)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
+  return `<section class="panel"><div class="field"><label for="repYear">שנה</label><select id="repYear"><option value="all" ${y==='all'?'selected':''}>כל השנים</option>${Array.from(years).sort().reverse().map(x=>`<option ${x===y?'selected':''}>${x}</option>`).join('')}</select></div></section>
+    <div class="kpis">
+      <div class="kpi"><span class="l">הכנסות</span><span class="v in">${nis(income)}</span></div>
+      <div class="kpi"><span class="l">הוצאות</span><span class="v out">${nis(byType.expense)}</span></div>
+      <div class="kpi"><span class="l">מאזן</span><span class="v">${nis(income-byType.expense)}</span></div>
+      <div class="kpi"><span class="l">חיובים שנרשמו</span><span class="v">${nis(byType.pledge)}</span></div>
+    </div>
+    <section class="panel"><h2>לפי חודש</h2><div class="tbl"><table><thead><tr><th>חודש</th><th>הכנסות</th><th>הוצאות</th><th>חיובים חדשים</th></tr></thead><tbody>
+      ${Object.keys(byMonth).sort().reverse().map(k=>`<tr><td>${k.split('-').reverse().join('/')}</td><td>${nis(byMonth[k].i)}</td><td>${nis(byMonth[k].o)}</td><td>${nis(byMonth[k].p)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">אין נתונים</td></tr>'}
+    </tbody></table></div></section>
+    <section class="panel"><h2>לפי קטגוריה</h2><div class="tbl"><table><thead><tr><th>קטגוריה</th><th>סכום</th></tr></thead><tbody>
+      ${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${nis(v)}</td></tr>`).join('')||'<tr><td colspan="2" class="muted">אין נתונים</td></tr>'}
+    </tbody></table></div></section>
+    <section class="panel"><div class="panel-head"><h2>חייבים · ${nis(ds.reduce((s,x)=>s+x.b,0))}</h2><button class="sm" data-act="dl-debtors">הורד לאקסל</button></div>
+      ${ds.length?`<div class="list">${ds.map(({m,b})=>memberRow(m,b)).join('')}</div>`:'<p class="muted">אין חובות פתוחים.</p>'}</section>
+    <section class="panel"><h2>תורמים ומשלמים${y==='all'?'':' בשנת '+esc(y)}</h2>
+      ${donors.length?`<div class="list">${donors.map(({m,s})=>`<button class="item" data-member="${esc(m.id)}"><span class="t"><span class="nm">${esc(m.name)}</span></span><span class="num in">${nis(s)}</span></button>`).join('')}</div>`:'<p class="muted">אין נתונים.</p>'}</section>`;
+}
+
+// ---------- הגדרות ----------
+function viewSettings(){
+  const s=data.settings;
+  return `<section class="panel"><h2>פרטי בית הכנסת</h2>
+      <div class="field"><label for="sName">שם בית הכנסת</label><input id="sName" value="${esc(s.synName)}"></div>
+      <div class="row-btns"><button class="primary" data-act="save-name">שמור</button></div></section>
+    <section class="panel"><h2>רשימות</h2><p class="small muted">מפרידים בין פריטים בפסיק.</p>
+      <div class="field"><label for="sP">סוגי חיובים ותרומות</label><textarea id="sP">${esc(s.pledgeCats.join(', '))}</textarea></div>
+      <div class="field"><label for="sE">סוגי הוצאות</label><textarea id="sE">${esc(s.expenseCats.join(', '))}</textarea></div>
+      <div class="field"><label for="sM">אמצעי תשלום</label><textarea id="sM">${esc(s.methods.join(', '))}</textarea></div>
+      <div class="row-btns"><button class="primary" data-act="save-lists">שמור רשימות</button></div></section>
+    <section class="panel"><h2>גיבוי ושחזור</h2>
+      <p class="small muted">הנתונים נשמרים ב-Claude ונגישים מכל מכשיר שבו אתה מחובר לחשבון. בנוסף, אפשר להוריד קובץ גיבוי ולשמור אותו אצלך.</p>
+      <div class="row-btns"><button data-act="backup">הורד קובץ גיבוי</button><label class="btnlink" for="restoreFile" style="cursor:pointer">שחזר מקובץ גיבוי</label></div>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden></section>
+    <section class="panel"><h2>פרטיות</h2>
+      <p class="small muted">הנתונים נשמרים באזור פרטי שמשויך לחשבון Claude שלך. אף אחד אחר לא יכול לקרוא אותם, כולל מי שבנה את האפליקציה ומנהל את הקוד שלה.</p>
+      ${isOwner?'<p class="small" style="color:var(--gold)">אתה הבעלים של האפליקציה. הנתונים שאתה מזין כאן שמורים בנפרד מהנתונים של הגבאי, ואינך רואה את שלו.</p>':''}
+      <p class="small muted">${data.members.length} מתפללים · ${data.tx.length} רישומים</p></section>
+    <section class="panel"><h2 class="out">מחיקת כל הנתונים</h2><div class="row-btns"><button class="danger" data-act="wipe">מחק הכל</button></div></section>`;
+}
+
+// ---------- קבצים ----------
+async function saveFile(filename,content){
+  if(!downloads){toast('הורדת קבצים לא זמינה כאן.');return}
+  try{await downloads.save({filename,data:content});toast('הקובץ הורד')}
+  catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='host_unavailable')toast('האפליקציה כאן לא יכולה לשמור קבצים. פתח אותה בדפדפן.');else toast('ההורדה לא הצליחה.')}
+}
+function toCSV(rows){const q=v=>{const s=String(v??'');return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')}
+function printable(title,body){
+  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#000}h1{font-size:20px;margin:0 0 4px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #999;padding:6px;text-align:right}.p{margin-top:24px}</style></head><body>${body}<script>window.onload=()=>window.print()<\/script></body></html>`;
+}
+function dlMember(id){
+  const m=memberById(id); if(!m)return;
+  const list=data.tx.filter(t=>t.memberId===id&&t.type!=='donation').sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.createdAt-b.createdAt);
+  let run=0;
+  const rows=list.map(t=>{run+=t.type==='pledge'?t.amount:-t.amount;return `<tr><td>${fmtDate(t.date)}</td><td>${TYPES[t.type].short}</td><td>${esc(t.category||t.method||'')}</td><td>${esc(t.note||'')}</td><td>${t.type==='pledge'?nis(t.amount):''}</td><td>${t.type==='payment'?nis(t.amount):''}</td><td>${nis(run)}</td></tr>`}).join('');
+  const don=data.tx.filter(t=>t.memberId===id&&t.type==='donation').reduce((s,t)=>s+t.amount,0);
+  saveFile(`כרטסת-${m.name}.html`,printable('כרטסת '+m.name,`<h1>${esc(data.settings.synName)}</h1><h2>כרטסת: ${esc(m.name)}</h2><p>הופק ב-${fmtDate(todayISO())} · ${hebDate(todayISO())}</p>
+    <table><tr><th>תאריך</th><th>סוג</th><th>פירוט</th><th>הערה</th><th>חיוב</th><th>תשלום</th><th>יתרה</th></tr>${rows}</table>
+    <h3>יתרת חוב: ${nis(balanceOf(id))}</h3>${don?`<p>תרומות נוספות: ${nis(don)}</p>`:''}`));
+}
+function dlReceipt(t){
+  saveFile(`אישור-תשלום-${fmtDate(t.date).replace(/\//g,'-')}.html`,printable('אישור תשלום',`<h1>${esc(data.settings.synName)}</h1><h2>אישור תשלום</h2>
+    <p>תאריך: ${fmtDate(t.date)} · ${hebDate(t.date)}</p><p>התקבל מאת: <b>${esc(memberName(t.memberId)||'—')}</b></p><p>סכום: <b>${nis(t.amount)}</b></p>
+    <p>עבור: ${esc(t.type==='payment'?'תשלום על חשבון חוב':'תרומה'+(t.category?' · '+t.category:''))}</p><p>אמצעי תשלום: ${esc(t.method||'')}</p>${t.note?`<p>הערה: ${esc(t.note)}</p>`:''}
+    <p class="p">תודה רבה! תזכו למצוות.</p><p class="p">חתימת הגבאי: ________________</p><p style="font-size:11px">מסמך זה אינו קבלה לצורכי מס.</p>`));
+}
+function dlTx(){
+  const rows=[['תאריך','תאריך עברי','סוג','מתפלל','קטגוריה','סכום','אמצעי תשלום','הערה']];
+  filteredTx().forEach(t=>rows.push([fmtDate(t.date),hebDate(t.date),TYPES[t.type].label,memberName(t.memberId),t.category,t.type==='expense'?-t.amount:t.amount,t.method,t.note]));
+  saveFile(`תנועות-${todayISO()}.csv`,toCSV(rows));
+}
+function dlDebtors(){
+  const rows=[['שם','טלפון','יתרת חוב']]; debtors().forEach(({m,b})=>rows.push([m.name,m.phone,b]));
+  saveFile(`חייבים-${todayISO()}.csv`,toCSV(rows));
+}
+function backup(){saveFile(`גיבוי-קופת-בית-הכנסת-${todayISO()}.json`,JSON.stringify({version:1,exportedAt:new Date().toISOString(),settings:data.settings,members:data.members,tx:data.tx},null,2))}
+
+// כתיבה רציפה של הרבה מסמכים, עם התקדמות
+async function bulk(ops,label){
+  openSheet(`<h2>${esc(label)}</h2><p class="muted" id="bulkMsg">0 / ${ops.length}</p>`);
+  let done=0;
+  for(const op of ops){
+    try{await withRetry(op)}catch(e){closeSheet();toast(writeError(e));return false}
+    done++; const el=$('#bulkMsg'); if(el)el.textContent=`${done} / ${ops.length}`;
+  }
+  closeSheet(); return true;
+}
+function restore(file){
+  const r=new FileReader();
+  r.onload=async()=>{
+    let obj; try{obj=JSON.parse(r.result)}catch(e){obj=null}
+    if(!obj||!Array.isArray(obj.members)||!Array.isArray(obj.tx)){toast('הקובץ אינו קובץ גיבוי תקין.');return}
+    if(!await ask({title:'לשחזר מהגיבוי?',text:`בקובץ יש ${obj.members.length} מתפללים ו-${obj.tx.length} רישומים. הנתונים הנוכחיים יוחלפו בנתונים מהקובץ.`,ok:'שחזר',danger:true}))return;
+    const clean=x=>JSON.parse(JSON.stringify(x));
+    const settings={...DEFAULT_SETTINGS(),...(obj.settings||{})}; delete settings.pinHash; delete settings.lastBackup;
+    const ops=[
+      ...data.tx.map(t=>()=>refs.tx.doc(t.id).delete()),
+      ...data.members.map(m=>()=>refs.members.doc(m.id).delete()),
+      ()=>refs.book.set({settings}),
+      ...obj.members.filter(m=>m&&m.id).map(m=>()=>refs.members.doc(String(m.id)).set(clean(m))),
+      ...obj.tx.filter(t=>t&&t.id&&TYPES[t.type]).map(t=>()=>refs.tx.doc(String(t.id)).set(clean({...t,amount:Number(t.amount)||0}))),
+    ];
+    if(await bulk(ops,'משחזר נתונים…'))toast('השחזור הושלם');
+  };
+  r.readAsText(file);
+}
+async function wipe(){
+  if(!await ask({title:'למחוק את כל הנתונים?',text:'כל המתפללים והרישומים יימחקו לצמיתות. מומלץ להוריד קובץ גיבוי קודם.',ok:'מחק הכל',danger:true,typeWord:'מחק'}))return;
+  const ops=[...data.tx.map(t=>()=>refs.tx.doc(t.id).delete()),...data.members.map(m=>()=>refs.members.doc(m.id).delete())];
+  if(await bulk(ops,'מוחק…'))toast('כל הנתונים נמחקו');
+}
+async function loadSample(){
+  const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+  const M=[{name:'דוגמה: משה כהן',phone:'050-0000001'},{name:'דוגמה: יעקב לוי',phone:'052-0000002'},{name:'דוגמה: אברהם מזרחי',phone:''}].map((m,i)=>({...m,id:'sample-m'+i,notes:'',sample:true,createdAt:Date.now()+i}));
+  const T=[
+    ['pledge',0,360,'עלייה לתורה','',20],['payment',0,100,'','מזומן',10],['pledge',1,180,'נדר','',15],['payment',1,180,'','העברה בנקאית',5],
+    ['donation',2,500,'קידוש','ביט / פייבוקס',7],['pledge',2,600,'דמי חבר','',30],['expense',-1,320,'חשמל ומים','העברה בנקאית',12],
+  ].map(([type,mi,amount,category,method,ago],i)=>({id:'sample-t'+i,type,memberId:mi>=0?M[mi].id:'',amount,category,method,note:'נתוני דוגמה',date:d(ago),createdAt:Date.now()+i,sample:true}));
+  const ops=[...M.map(m=>()=>refs.members.doc(m.id).set(m)),...T.map(t=>()=>refs.tx.doc(t.id).set(t))];
+  if(await bulk(ops,'טוען נתוני דוגמה…'))toast('נטענו נתוני דוגמה');
+}
+async function clearSample(){
+  const ops=[...data.tx.filter(t=>t.sample).map(t=>()=>refs.tx.doc(t.id).delete()),...data.members.filter(m=>m.sample).map(m=>()=>refs.members.doc(m.id).delete())];
+  if(await bulk(ops,'מוחק נתוני דוגמה…'))toast('נתוני הדוגמה נמחקו');
+}
+
+// ---------- חיבור אירועים ----------
+function keepFocus(id,fn){const el=$('#'+id);const pos=el.selectionStart;fn(el.value);render();const n=$('#'+id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
+function bind(){
+  const v=$('#view');
+  $$('[data-member]',v).forEach(b=>b.onclick=()=>{state.tab='members';state.memberId=b.dataset.member;render();window.scrollTo(0,0)});
+  $$('[data-tx]',v).forEach(b=>b.onclick=()=>txForm({tx:data.tx.find(t=>t.id===b.dataset.tx)}));
+  $$('[data-goto]',v).forEach(b=>b.onclick=()=>{state.tab=b.dataset.goto;render();window.scrollTo(0,0)});
+  $$('[data-act]',v).forEach(b=>b.onclick=()=>{
+    const a=b.dataset.act;
+    if(readOnly&&!['back','dl-member','dl-tx','dl-debtors','backup','clear-filter'].includes(a)){toast('אין לך הרשאת שמירה.');return}
+    if(a==='new-tx')txForm({type:b.dataset.type,memberId:b.dataset.mid});
+    else if(a==='new-member')memberForm();
+    else if(a==='edit-member')memberForm(memberById(b.dataset.mid));
+    else if(a==='back'){state.memberId=null;render()}
+    else if(a==='dl-member')dlMember(b.dataset.mid);
+    else if(a==='dl-tx')dlTx();
+    else if(a==='dl-debtors')dlDebtors();
+    else if(a==='clear-filter'){state.txF={type:'',member:'',from:'',to:'',q:''};render()}
+    else if(a==='backup')backup();
+    else if(a==='save-name'){data.settings.synName=$('#sName').value.trim()||'בית הכנסת';saveSettings().then(ok=>ok&&toast('נשמר'))}
+    else if(a==='save-lists'){const sp=s=>s.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
+      data.settings.pledgeCats=sp($('#sP').value);data.settings.expenseCats=sp($('#sE').value);data.settings.methods=sp($('#sM').value);
+      saveSettings().then(ok=>ok&&toast('נשמר'))}
+    else if(a==='wipe')wipe();
+    else if(a==='load-sample')loadSample();
+    else if(a==='clear-sample')clearSample();
+  });
+  const ms=$('#mSearch',v); if(ms)ms.oninput=()=>keepFocus('mSearch',x=>state.memberSearch=x);
+  const ry=$('#repYear',v); if(ry)ry.onchange=()=>{state.year=ry.value;render()};
+  const rf=$('#restoreFile',v); if(rf)rf.onchange=()=>{if(readOnly){toast('אין לך הרשאת שמירה.');return}if(rf.files[0])restore(rf.files[0]);rf.value=''};
+  [['ftType','type'],['ftMember','member'],['ftFrom','from'],['ftTo','to']].forEach(([id,k])=>{const el=$('#'+id,v);if(el)el.onchange=()=>{state.txF[k]=el.value;render()}});
+  const fq=$('#ftQ',v); if(fq)fq.oninput=()=>keepFocus('ftQ',x=>state.txF.q=x);
+}
+
+// ---------- התחלה ----------
+async function start(){
+  render();
+  const claude=window.claude;
+  if(!claude||!claude.use){fatal={title:'האפליקציה פועלת רק בתוך Claude',text:'פתח את הקישור לאפליקציה דרך claude.ai, כשאתה מחובר לחשבון שלך.'};render();return}
+  const [dbNs,userNs,dl]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('downloads')]);
+  db=dbNs; downloads=dl;
+  if(userNs){try{uid=await userNs.id();isOwner=!!(await userNs.isOwner())}catch(e){}}
+  if(!db||!uid){fatal={title:'צריך להתחבר',text:'כדי לראות ולשמור את הנתונים, יש להיכנס לחשבון Claude שאיתו שותפה האפליקציה.'};render();return}
+  const book=db.doc('data/users/'+uid+'/book');
+  refs={book,members:book.collection('members'),tx:book.collection('tx')};
+  const timer=setTimeout(()=>{const el=$('#loadMsg');if(el)el.textContent='לא מצליח להגיע לנתונים כרגע. בדוק את החיבור לאינטרנט; ננסה שוב אוטומטית.'},10000);
+  const onErr=e=>{clearTimeout(timer);if(e&&e.code==='revoked'){fatal={title:'הגישה בוטלה',text:'אין לך יותר גישה לאפליקציה הזו.'}}else{fatal={title:'שגיאה בטעינת הנתונים',text:'רענן את הדף ונסה שוב.'}}render()};
+  const done=()=>{if(loaded.book&&loaded.members&&loaded.tx)clearTimeout(timer)};
+  refs.book.onSnapshot(s=>{
+    const st=s.exists&&s.data().settings?s.data().settings:{};
+    data.settings={...DEFAULT_SETTINGS(),...st};
+    loaded.book=true;done();render();
+  },onErr);
+  refs.members.onSnapshot(s=>{data.members=s.docs.map(d=>({...d.data(),id:d.id}));loaded.members=true;done();render()},onErr);
+  refs.tx.onSnapshot(s=>{data.tx=s.docs.map(d=>{const x=d.data();return {...x,id:d.id,amount:Number(x.amount)||0}});loaded.tx=true;done();render()},onErr);
+}
+start();
+})();
+</script>
