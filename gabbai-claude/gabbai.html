@@ -453,8 +453,14 @@ function txForm(opts={}){
     function showBal(){
       const id=sel.value; const b=id&&id!=='__new'?balanceOf(id):null;
       $('#mBal',el).textContent=b===null?'':b>0?`יתרת חוב נוכחית: ${nis(b)}`:b<0?`יתרת זכות: ${nis(-b)}`:'אין חוב פתוח';
-      if(type==='payment'&&b>0&&!ex&&!amt.value)amt.value=String(b);
+      // לא ממלאים את הסכום מראש: אפשר לשלם חלק מהחוב או יותר ממנו. מציגים מה יישאר אחרי התשלום.
+      const a=parseFloat(amt.value);
+      if(type==='payment'&&b!==null&&a>0){
+        const base=b+(ex&&ex.type==='payment'&&ex.memberId===id?ex.amount:0), after=Math.round((base-a)*100)/100;
+        $('#mBal',el).textContent=`יתרת חוב: ${nis(base)} · אחרי התשלום: ${after>0?'נשאר חוב '+nis(after):after<0?'יתרת זכות '+nis(-after):'החוב סגור'}`;
+      }
     }
+    amt.oninput=showBal;
     function applyType(){
       $$('.seg button',el).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.type===type)));
       $('#tHint',el).textContent=TYPES[type].hint;
