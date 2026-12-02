@@ -846,7 +846,7 @@ function rangeFor(k){
   if(k==='week'){const s=isoToDay(t)-weekday(t);return {from:dayToIso(s),to:dayToIso(s+6)}}
   if(k==='month')return monthOf(t);
   if(k==='prev')return monthOf(dayToIso(isoToDay(hebToIso(h.y,h.m,1))-1));
-  if(k==='year'){const s=hebToIso(h.y,'תשרי',1),n=hebToIso(h.y+1,'תשרי',1);return {from:s,to:dayToIso(isoToDay(n)-1)}}
+  if(k==='year')return {from:hebToIso(h.y,'תשרי',1),to:t};
   return {from:'',to:''};
 }
 function rangeKey(f){
@@ -876,7 +876,7 @@ function viewTx(){
         <input id="ftQ" type="search" placeholder="חיפוש חופשי" value="${esc(f.q)}" aria-label="חיפוש">
       </div>
       <div class="range">
-        <div class="filt" role="group" aria-label="טווח מהיר">${[['week','השבוע'],['month','החודש'],['prev','חודש קודם'],['year','השנה'],['all','כל התאריכים']].map(([k,l])=>`<button type="button" class="sm" data-range="${k}" aria-pressed="${rangeKey(f)===k}">${l}</button>`).join('')}</div>
+        <div class="filt" role="group" aria-label="טווח מהיר">${[['week','השבוע'],['month','החודש'],['prev','חודש קודם'],['year','מתחילת השנה עד היום'],['all','כל התאריכים']].map(([k,l])=>`<button type="button" class="sm" data-range="${k}" aria-pressed="${rangeKey(f)===k}">${l}</button>`).join('')}</div>
         <div class="rf"><span class="lbl">מתאריך</span><div id="ftFromHost"></div></div>
         <div class="rf"><span class="lbl">עד תאריך</span><div id="ftToHost"></div></div>
       </div>
