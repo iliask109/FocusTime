@@ -38,7 +38,29 @@ p{margin:0}
 
 .top{background:var(--accent);color:var(--on-accent);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:14px}
 .top-in{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.top .heb{font-size:.85rem;opacity:.8}
+.top .heb{font-size:.85rem;opacity:.85;background:none;border:0;color:inherit;padding:4px 0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font:inherit;font-size:.85rem}
+.top .heb svg{width:16px;height:16px}
+.week{flex-basis:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:4px}
+.week button{border:0;border-radius:10px;padding:6px 0 5px;background:color-mix(in srgb,currentColor 10%,transparent);color:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;font:inherit;cursor:pointer;min-width:0}
+.week button small{font-size:.68rem;opacity:.75}
+.week button b{font-size:1rem}
+.week button .ev{font-size:.62rem;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.week button.today{background:var(--on-accent);color:var(--accent)}
+.week button.sat{box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent)}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:40px}
+.cal-head h2{font-family:var(--f-display);font-size:1.3rem}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal-grid .wd{text-align:center;font-size:.75rem;color:var(--muted);padding-bottom:2px}
+.cal-grid button{border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);padding:4px 2px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;min-width:0;font:inherit}
+.cal-grid button b{font-size:.98rem}
+.cal-grid button small{font-size:.66rem;color:var(--muted)}
+.cal-grid button .ev{font-size:.62rem;color:var(--gold);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-grid button .dot{width:6px;height:6px;border-radius:50%;background:var(--in)}
+.cal-grid button.sat{background:var(--sunk)}
+.cal-grid button.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cal-grid button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.cal-grid button[aria-pressed="true"] small,.cal-grid button[aria-pressed="true"] .ev{color:inherit}
+.cal-day{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
 
 .wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px calc(96px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
 
@@ -128,7 +150,7 @@ button.event{background:var(--gold-soft);border-color:var(--gold);color:var(--fg
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
-<header class="top"><div class="top-in"><h1 id="synName">קופת בית הכנסת</h1><span class="heb" id="hebToday"></span></div></header>
+<header class="top"><div class="top-in"><h1 id="synName">קופת בית הכנסת</h1><button class="heb" id="hebToday" type="button" aria-label="פתח לוח שנה"></button><div class="week" id="weekStrip"></div></div></header>
 <main class="wrap" id="view"><div class="loading">טוען את הנתונים…</div></main>
 <nav class="tabs" id="tabs" aria-label="ניווט">
   <button data-tab="dash" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>ראשי</button>
@@ -286,7 +308,7 @@ function render(){
   $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===state.tab?'page':'false'));
   const syn=data.settings.synName||'בית הכנסת';
   $('#synName').textContent=syn;
-  {const pl=parshaLabel(todayISO());$('#hebToday').textContent=hebDate(todayISO())+(pl?' · '+pl:'');}
+  {const pl=parshaLabel(todayISO());$('#hebToday').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>${esc(hebDate(todayISO())+(pl?' · '+pl:''))}`;renderWeek();}
   const v=$('#view');
   if(fatal){v.innerHTML=`<div class="empty"><h2>${esc(fatal.title)}</h2><p>${esc(fatal.text)}</p></div>`;return}
   if(!(loaded.book&&loaded.members&&loaded.tx)){v.innerHTML=`<div class="loading" id="loadMsg">טוען את הנתונים…</div>`;return}
@@ -405,7 +427,7 @@ function memberForm(m){
 function txForm(opts={}){
   const ex=opts.tx||null;
   let type=ex?ex.type:(opts.type||'pledge');
-  const t=ex||{memberId:opts.memberId||'',category:'',amount:'',date:todayISO(),method:data.settings.methods[0]||'',note:''};
+  const t=ex||{memberId:opts.memberId||'',category:'',amount:'',date:opts.date||todayISO(),method:data.settings.methods[0]||'',note:''};
   const ms=data.members.slice().sort(byName);
   openSheet(`<h2>${ex?'עריכת רישום':'רישום חדש'}</h2>
     <div class="seg" role="group" aria-label="סוג רישום">${Object.entries(TYPES).map(([k,v])=>`<button data-type="${k}" aria-pressed="false">${v.short}</button>`).join('')}</div>
@@ -586,6 +608,78 @@ function mountHebPicker(host,iso,onChange){
   return {get:()=>cur,set:iso=>{cur=iso;draw();if(onChange)onChange(cur)}};
 }
 
+// ---------- לוח שנה ----------
+const WD_SHORT=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+// שם החג / המועד של יום (לתצוגה בלוח)
+function dayEvent(iso){
+  const h=hebParts(iso); if(!h)return '';
+  const hol=HOLIDAY_LIST.find(x=>x.m===h.m&&x.d===h.d); if(hol)return hol.n;
+  const extra={'תשרי|9':'ערב יוה״כ','תשרי|22':'שמחת תורה','ניסן|21':'שביעי של פסח','שבט|15':'ט״ו בשבט','אייר|18':'ל״ג בעומר','אב|9':'תשעה באב','ניסן|14':'ערב פסח','אלול|29':'ערב ר״ה'}[h.m+'|'+h.d];
+  if(extra)return extra;
+  if(h.d===14&&(h.m==='אדר'||h.m==='אדר ב׳'))return 'פורים';
+  const k=hebToIso(h.m==='טבת'?h.y:h.y,'כסלו',25);
+  if(k){const diff=isoToDay(iso)-isoToDay(k);if(diff>=0&&diff<8)return `חנוכה ${gem(diff+1)}`}
+  if(h.d===30||(h.d===1&&h.m!=='תשרי'))return 'ראש חודש';
+  return '';
+}
+function dayLabel(iso){
+  const e=dayEvent(iso); if(e)return e;
+  if(weekday(iso)===6){const p=parshaFor(iso);if(p)return p.chag?p.name:p.name}
+  return '';
+}
+function dayInfo(iso){
+  const parts=[fmtDate(iso)], ev=dayEvent(iso); if(ev)parts.push(ev);
+  if(weekday(iso)===6){const p=parshaFor(iso);if(p){if(!p.chag)parts.push('פרשת '+p.name);else if(p.name!==ev)parts.push(p.name)}}
+  return parts.join(' · ');
+}
+function renderWeek(){
+  const el=$('#weekStrip'); if(!el)return;
+  const t=todayISO(), start=isoToDay(t)-weekday(t);
+  let html='';
+  for(let i=0;i<7;i++){
+    const iso=dayToIso(start+i), h=hebParts(iso), lab=dayLabel(iso);
+    html+=`<button type="button" data-cal="${iso}" class="${iso===t?'today':''} ${i===6?'sat':''}" aria-label="${esc(hebDate(iso))}"><small>${WD_SHORT[i]}</small><b>${h?gem(h.d):''}</b><span class="ev">${esc(lab)}</span></button>`;
+  }
+  el.innerHTML=html;
+  $$('[data-cal]',el).forEach(b=>b.onclick=()=>openCalendar(b.dataset.cal));
+}
+function openCalendar(selIso){
+  let sel=selIso||todayISO();
+  let cur=hebParts(sel);
+  const txByDate={}; data.tx.forEach(t=>{(txByDate[t.date]=txByDate[t.date]||[]).push(t)});
+  function draw(el){
+    const days=yearDays(cur.y).filter(x=>x.m===cur.m);
+    const lead=days.length?weekday(days[0].iso):0, t=todayISO();
+    let grid=WD_SHORT.map(w=>`<span class="wd">${w}</span>`).join('')+'<span></span>'.repeat(lead);
+    for(const x of days){
+      const lab=dayLabel(x.iso), [gy,gm,gd]=x.iso.split('-');
+      grid+=`<button type="button" data-day="${x.iso}" class="${weekday(x.iso)===6?'sat':''} ${x.iso===t?'today':''}" aria-pressed="${x.iso===sel}"><b>${gem(x.d)}</b><small>${+gd}/${+gm}</small>${lab?`<span class="ev">${esc(lab)}</span>`:''}${txByDate[x.iso]?'<span class="dot" aria-label="יש רישומים"></span>':''}</button>`;
+    }
+    const list=sortTx(txByDate[sel]||[]), lab=dayLabel(sel), isSat=weekday(sel)===6, isHol=!!holidayOn(sel);
+    el.innerHTML=`<button class="x" id="sheetX2" aria-label="סגור">✕</button>
+      <div class="cal-head"><button type="button" class="sm" id="calPrev" aria-label="חודש קודם">→</button><h2>${esc(cur.m)} ${hebYear(cur.y)}</h2><button type="button" class="sm" id="calNext" aria-label="חודש הבא">←</button></div>
+      <div class="row-btns"><button type="button" class="sm" id="calToday">היום</button></div>
+      <div class="cal-grid">${grid}</div>
+      <div class="cal-day">
+        <h3>יום ${WEEKDAYS[weekday(sel)]}, ${esc(hebDate(sel))}</h3>
+        <p class="small muted">${esc(dayInfo(sel))}</p>
+        <div class="row-btns">${isSat||isHol?'<button class="event" id="calEvent">+ פירוט שבת / חג</button>':''}<button class="primary" id="calTx">+ רישום ליום הזה</button></div>
+        ${list.length?txList(list):'<p class="small muted">אין רישומים ביום הזה.</p>'}
+      </div>`;
+    $('#sheetX2',el).onclick=closeSheet;
+    $$('[data-day]',el).forEach(b=>b.onclick=()=>{sel=b.dataset.day;draw(el)});
+    const months=hebMonths(cur.y);
+    $('#calPrev',el).onclick=()=>{const i=months.indexOf(cur.m);if(i>0)cur={y:cur.y,m:months[i-1]};else{const pm=hebMonths(cur.y-1);cur={y:cur.y-1,m:pm[pm.length-1]}}draw(el)};
+    $('#calNext',el).onclick=()=>{const i=months.indexOf(cur.m);if(i<months.length-1)cur={y:cur.y,m:months[i+1]};else cur={y:cur.y+1,m:hebMonths(cur.y+1)[0]};draw(el)};
+    $('#calToday',el).onclick=()=>{sel=todayISO();cur=hebParts(sel);draw(el)};
+    const ce=$('#calEvent',el); if(ce)ce.onclick=()=>eventForm({date:sel});
+    $('#calTx',el).onclick=()=>txForm({date:sel});
+    $$('[data-tx]',el).forEach(b=>b.onclick=()=>txForm({tx:data.tx.find(t=>t.id===b.dataset.tx)}));
+  }
+  openSheet('<div id="calBody" style="display:flex;flex-direction:column;gap:10px"></div>',el=>{$('#sheetX').hidden=true;draw($('#calBody',el))});
+}
+$('#hebToday').onclick=()=>openCalendar();
+
 // ---------- פירוט שבת / חג ----------
 const ALIYOT=['כהן','לוי','שלישי','רביעי','חמישי','שישי','שביעי','מפטיר'];
 const SLOTS=['ערבית','שחרית',...ALIYOT,'הפטרה','מוסף','מנחה','אחרון','הוספה','הגבהה','גלילה','פתיחת ההיכל','חתן תורה','חתן בראשית','נדר','תרומה נוספת','אחר'];
@@ -607,7 +701,7 @@ function holidayDate(h){
   return iso;
 }
 const holidayOn=iso=>{const h=hebParts(iso);return h?HOLIDAY_LIST.find(x=>x.m===h.m&&x.d===h.d):null};
-function eventForm(){
+function eventForm(opts={}){
   let kind='shabbat';
   const ms=data.members.slice().sort(byName);
   const memberOpts=`<option value="">—</option>`+ms.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
@@ -652,6 +746,7 @@ function eventForm(){
       const iso=dp.get(); if(!iso)return;
       const hol=holidayOn(iso), sat=weekday(iso)===6, p=sat?parshaFor(iso):null;
       if(kind==='holiday'){holSel.value=hol?hol.n:'';setName(hol?hol.n:(p&&p.chag?p.name:''));return}
+      if(hol&&!sat&&isEmpty()){setKind('holiday');return}
       if(!sat){setName('');return}
       if((hol||(p&&p.chag))&&isEmpty()){setKind('holiday');return}
       if(p)setName(p.chag?p.name:'שבת פרשת '+p.name);
@@ -665,7 +760,7 @@ function eventForm(){
       if(isEmpty())setRows(EVENT_KINDS[k].rows);
       if(k==='shabbat'&&weekday(dp.get())!==6)dp.set(defaultShabbatISO()); else autoFill();
     }
-    const dp=mountHebPicker($('#evDatePick',el),defaultShabbatISO(),()=>autoFill());
+    const dp=mountHebPicker($('#evDatePick',el),opts.date||defaultShabbatISO(),()=>autoFill());
     $('#evPrev',el).onclick=()=>dp.set(shiftShabbat(dp.get(),-1));
     $('#evNext',el).onclick=()=>dp.set(shiftShabbat(dp.get(),1));
     holSel.onchange=()=>{const h=HOLIDAY_LIST.find(x=>x.n===holSel.value);if(!h)return;if(!touched()){autoName='';nameIn.value=''}dp.set(holidayDate(h))};
