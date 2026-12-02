@@ -161,7 +161,7 @@ let data={settings:DEFAULT_SETTINGS(), members:[], tx:[]};
 let loaded={book:false, members:false, tx:false};
 let fatal=null;      // הודעת חסימה (לא מחובר / אין הרשאה)
 let readOnly=false;
-let state={tab:'dash', memberId:null, memberSearch:'', txF:{type:'',member:'',from:'',to:'',q:''}, year:String(new Date().getFullYear())};
+let state={tab:'dash', memberId:null, memberSearch:'', txF:{type:'',member:'',from:'',to:'',q:''}, year:''};
 
 // ---------- עזרים ----------
 const $=(s,el=document)=>el.querySelector(s);
@@ -171,8 +171,29 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const todayISO=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const nis=n=>'₪'+Number(n||0).toLocaleString('he-IL',{maximumFractionDigits:2});
 const fmtDate=iso=>{if(!iso)return'';const[y,m,d]=iso.split('-');return `${d}/${m}/${y}`};
+// ---------- תאריך עברי ----------
 let hebFmt=null; try{hebFmt=new Intl.DateTimeFormat('he-IL-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'})}catch(e){}
-const hebDate=iso=>{if(!hebFmt||!iso)return'';try{return hebFmt.format(new Date(iso+'T12:00:00'))}catch(e){return''}};
+const hebCache={};
+function hebParts(iso){
+  if(!iso||!hebFmt)return null;
+  if(hebCache[iso])return hebCache[iso];
+  try{const p={};hebFmt.formatToParts(new Date(iso+'T12:00:00')).forEach(x=>p[x.type]=x.value);
+    return hebCache[iso]={d:+p.day,m:p.month,y:+p.year}}catch(e){return null}
+}
+// מספר באותיות עבריות: 22 → כ״ב, 787 → תשפ״ז
+function gem(n){
+  n=n%1000; let out='';
+  const H=['','ק','ר','ש','ת'], T=['','י','כ','ל','מ','נ','ס','ע','פ','צ'], U=['','א','ב','ג','ד','ה','ו','ז','ח','ט'];
+  let h=Math.floor(n/100); while(h>4){out+='ת';h-=4} out+=H[h];
+  const r=n%100;
+  if(r===15)out+='טו'; else if(r===16)out+='טז'; else out+=T[Math.floor(r/10)]+U[r%10];
+  return out.length>1?out.slice(0,-1)+'״'+out.slice(-1):out+'׳';
+}
+const hebYear=y=>gem(y);
+const hebDate=iso=>{const h=hebParts(iso);return h?`${gem(h.d)} ב${h.m} ${hebYear(h.y)}`:fmtDate(iso)};
+const hebDateShort=iso=>{const h=hebParts(iso);return h?`${gem(h.d)} ${h.m}`:fmtDate(iso)};
+const hy=iso=>{const h=hebParts(iso);return h?h.y:0};
+const curHY=()=>hy(todayISO());
 const byName=(a,b)=>a.name.localeCompare(b.name,'he');
 const memberById=id=>data.members.find(m=>m.id===id);
 const memberName=id=>(memberById(id)||{}).name||'';
@@ -275,9 +296,9 @@ function render(){
 
 // ---------- ראשי ----------
 function viewDash(){
-  const year=String(new Date().getFullYear());
+  const Y=curHY(), year=hebYear(Y);
   let inY=0,outY=0,inAll=0,outAll=0;
-  for(const t of data.tx){const y=(t.date||'').startsWith(year);
+  for(const t of data.tx){const y=hy(t.date)===Y;
     if(t.type==='payment'||t.type==='donation'){inAll+=t.amount;if(y)inY+=t.amount}
     if(t.type==='expense'){outAll+=t.amount;if(y)outY+=t.amount}}
   const ds=debtors(), totalDebt=ds.reduce((s,x)=>s+x.b,0);
@@ -289,9 +310,9 @@ function viewDash(){
   }
   return `<div class="row-btns"><button class="primary" data-act="new-tx">+ רישום חדש</button><button data-act="new-member">+ מתפלל חדש</button></div>
     <div class="kpis">
-      <div class="kpi"><span class="l">הכנסות ${year}</span><span class="v in">${nis(inY)}</span></div>
+      <div class="kpi"><span class="l">הכנסות שנת ${year}</span><span class="v in">${nis(inY)}</span></div>
       <div class="kpi"><span class="l">חובות פתוחים</span><span class="v out">${nis(totalDebt)}</span></div>
-      <div class="kpi"><span class="l">הוצאות ${year}</span><span class="v">${nis(outY)}</span></div>
+      <div class="kpi"><span class="l">הוצאות שנת ${year}</span><span class="v">${nis(outY)}</span></div>
       <div class="kpi"><span class="l">יתרה בקופה</span><span class="v">${nis(inAll-outAll)}</span></div>
     </div>
     <section class="panel"><div class="panel-head"><h2>חייבים (${ds.length})</h2>${ds.length>8?'<button class="sm" data-goto="reports">לרשימה המלאה</button>':''}</div>
@@ -306,7 +327,7 @@ function memberRow(m,b){
 function txList(list,showMember=true){
   return `<div class="list">${list.map(t=>`<button class="item" data-tx="${esc(t.id)}"><span class="t">
     <span class="nm"><span class="pill ${t.type}">${TYPES[t.type].short}</span>${showMember&&t.memberId?esc(memberName(t.memberId)):''}${t.category?(showMember&&t.memberId?` <span class="muted">· ${esc(t.category)}</span>`:esc(t.category)):''}</span>
-    <span class="sub">${fmtDate(t.date)}${t.method?' · '+esc(t.method):''}${t.note?' · '+esc(t.note):''}</span></span>
+    <span class="sub">${hebDate(t.date)}${t.method?' · '+esc(t.method):''}${t.note?' · '+esc(t.note):''}</span></span>
     <span class="num ${t.type==='pledge'?'out':t.type==='expense'?'':'in'}">${t.type==='expense'?'−':''}${nis(t.amount)}</span></button>`).join('')}</div>`;
 }
 
@@ -387,7 +408,7 @@ function txForm(opts={}){
       <span class="hint" id="mBal"></span></div>
     <div class="two">
       <div class="field"><label for="fAmount">סכום (₪)</label><input id="fAmount" class="amount" type="number" inputmode="decimal" min="0" step="any" value="${esc(t.amount)}"></div>
-      <div class="field"><label for="fDate">תאריך</label><input id="fDate" type="date" value="${esc(t.date)}"></div>
+      <div class="field"><label for="fDate">תאריך</label><input id="fDate" type="date" value="${esc(t.date)}"><span class="hint" id="fHeb">${esc(hebDate(t.date))}</span></div>
     </div>
     <div class="field" id="wCat"><label for="fCat">סוג / קטגוריה</label><select id="fCat"></select></div>
     <div class="field" id="wMethod"><label for="fMethod">אמצעי תשלום</label><select id="fMethod">${data.settings.methods.map(x=>`<option ${x===t.method?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
@@ -426,6 +447,7 @@ function txForm(opts={}){
       saveDoc('members',nm);
     };
     applyType();
+    $('#fDate',el).oninput=e=>$('#fHeb',el).textContent=hebDate(e.target.value);
     $('#fSave',el).onclick=async()=>{
       const err=$('#fErr',el);
       const amount=Math.round(parseFloat(amt.value)*100)/100;
@@ -478,18 +500,19 @@ function viewTx(){
 
 // ---------- דוחות ----------
 function viewReports(){
-  const years=new Set([String(new Date().getFullYear())]); data.tx.forEach(t=>t.date&&years.add(t.date.slice(0,4)));
-  const y=state.year, inY=t=>y==='all'||(t.date||'').startsWith(y), txs=data.tx.filter(inY);
+  const years=new Set([curHY()]); data.tx.forEach(t=>{const v=hy(t.date);if(v)years.add(v)});
+  const y=state.year||String(curHY()), inY=t=>y==='all'||String(hy(t.date))===y, txs=data.tx.filter(inY);
   const byType={pledge:0,payment:0,donation:0,expense:0}, byCat={}, byMonth={};
   for(const t of txs){
     byType[t.type]+=t.amount;
     if(t.type!=='payment'){const k=TYPES[t.type].short+' · '+(t.category||'ללא קטגוריה');byCat[k]=(byCat[k]||0)+t.amount}
-    const mk=(t.date||'').slice(0,7); byMonth[mk]=byMonth[mk]||{i:0,o:0,p:0};
+    const hp=hebParts(t.date), mk=hp?hp.m+' '+hebYear(hp.y):(t.date||'').slice(0,7);
+    byMonth[mk]=byMonth[mk]||{i:0,o:0,p:0,first:t.date}; if(t.date<byMonth[mk].first)byMonth[mk].first=t.date;
     if(t.type==='payment'||t.type==='donation')byMonth[mk].i+=t.amount; else if(t.type==='expense')byMonth[mk].o+=t.amount; else byMonth[mk].p+=t.amount;
   }
   const income=byType.payment+byType.donation, ds=debtors();
   const donors=data.members.map(m=>({m,s:txs.filter(t=>t.memberId===m.id&&(t.type==='payment'||t.type==='donation')).reduce((a,t)=>a+t.amount,0)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
-  return `<section class="panel"><div class="field"><label for="repYear">שנה</label><select id="repYear"><option value="all" ${y==='all'?'selected':''}>כל השנים</option>${Array.from(years).sort().reverse().map(x=>`<option ${x===y?'selected':''}>${x}</option>`).join('')}</select></div></section>
+  return `<section class="panel"><div class="field"><label for="repYear">שנה</label><select id="repYear"><option value="all" ${y==='all'?'selected':''}>כל השנים</option>${Array.from(years).sort().reverse().map(x=>`<option value="${x}" ${String(x)===y?'selected':''}>${hebYear(x)}</option>`).join('')}</select></div></section>
     <div class="kpis">
       <div class="kpi"><span class="l">הכנסות</span><span class="v in">${nis(income)}</span></div>
       <div class="kpi"><span class="l">הוצאות</span><span class="v out">${nis(byType.expense)}</span></div>
@@ -497,14 +520,14 @@ function viewReports(){
       <div class="kpi"><span class="l">חיובים שנרשמו</span><span class="v">${nis(byType.pledge)}</span></div>
     </div>
     <section class="panel"><h2>לפי חודש</h2><div class="tbl"><table><thead><tr><th>חודש</th><th>הכנסות</th><th>הוצאות</th><th>חיובים חדשים</th></tr></thead><tbody>
-      ${Object.keys(byMonth).sort().reverse().map(k=>`<tr><td>${k.split('-').reverse().join('/')}</td><td>${nis(byMonth[k].i)}</td><td>${nis(byMonth[k].o)}</td><td>${nis(byMonth[k].p)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">אין נתונים</td></tr>'}
+      ${Object.keys(byMonth).sort((a,b)=>byMonth[b].first.localeCompare(byMonth[a].first)).map(k=>`<tr><td>${esc(k)}</td><td>${nis(byMonth[k].i)}</td><td>${nis(byMonth[k].o)}</td><td>${nis(byMonth[k].p)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">אין נתונים</td></tr>'}
     </tbody></table></div></section>
     <section class="panel"><h2>לפי קטגוריה</h2><div class="tbl"><table><thead><tr><th>קטגוריה</th><th>סכום</th></tr></thead><tbody>
       ${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${nis(v)}</td></tr>`).join('')||'<tr><td colspan="2" class="muted">אין נתונים</td></tr>'}
     </tbody></table></div></section>
     <section class="panel"><div class="panel-head"><h2>חייבים · ${nis(ds.reduce((s,x)=>s+x.b,0))}</h2><button class="sm" data-act="dl-debtors">הורד לאקסל</button></div>
       ${ds.length?`<div class="list">${ds.map(({m,b})=>memberRow(m,b)).join('')}</div>`:'<p class="muted">אין חובות פתוחים.</p>'}</section>
-    <section class="panel"><h2>תורמים ומשלמים${y==='all'?'':' בשנת '+esc(y)}</h2>
+    <section class="panel"><h2>תורמים ומשלמים${y==='all'?'':' בשנת '+hebYear(+y)}</h2>
       ${donors.length?`<div class="list">${donors.map(({m,s})=>`<button class="item" data-member="${esc(m.id)}"><span class="t"><span class="nm">${esc(m.name)}</span></span><span class="num in">${nis(s)}</span></button>`).join('')}</div>`:'<p class="muted">אין נתונים.</p>'}</section>`;
 }
 
@@ -544,21 +567,21 @@ function dlMember(id){
   const m=memberById(id); if(!m)return;
   const list=data.tx.filter(t=>t.memberId===id&&t.type!=='donation').sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.createdAt-b.createdAt);
   let run=0;
-  const rows=list.map(t=>{run+=t.type==='pledge'?t.amount:-t.amount;return `<tr><td>${fmtDate(t.date)}</td><td>${TYPES[t.type].short}</td><td>${esc(t.category||t.method||'')}</td><td>${esc(t.note||'')}</td><td>${t.type==='pledge'?nis(t.amount):''}</td><td>${t.type==='payment'?nis(t.amount):''}</td><td>${nis(run)}</td></tr>`}).join('');
+  const rows=list.map(t=>{run+=t.type==='pledge'?t.amount:-t.amount;return `<tr><td>${hebDate(t.date)}</td><td>${TYPES[t.type].short}</td><td>${esc(t.category||t.method||'')}</td><td>${esc(t.note||'')}</td><td>${t.type==='pledge'?nis(t.amount):''}</td><td>${t.type==='payment'?nis(t.amount):''}</td><td>${nis(run)}</td></tr>`}).join('');
   const don=data.tx.filter(t=>t.memberId===id&&t.type==='donation').reduce((s,t)=>s+t.amount,0);
-  saveFile(`כרטסת-${m.name}.html`,printable('כרטסת '+m.name,`<h1>${esc(data.settings.synName)}</h1><h2>כרטסת: ${esc(m.name)}</h2><p>הופק ב-${fmtDate(todayISO())} · ${hebDate(todayISO())}</p>
+  saveFile(`כרטסת-${m.name}.html`,printable('כרטסת '+m.name,`<h1>${esc(data.settings.synName)}</h1><h2>כרטסת: ${esc(m.name)}</h2><p>הופק ב-${hebDate(todayISO())} (${fmtDate(todayISO())})</p>
     <table><tr><th>תאריך</th><th>סוג</th><th>פירוט</th><th>הערה</th><th>חיוב</th><th>תשלום</th><th>יתרה</th></tr>${rows}</table>
     <h3>יתרת חוב: ${nis(balanceOf(id))}</h3>${don?`<p>תרומות נוספות: ${nis(don)}</p>`:''}`));
 }
 function dlReceipt(t){
   saveFile(`אישור-תשלום-${fmtDate(t.date).replace(/\//g,'-')}.html`,printable('אישור תשלום',`<h1>${esc(data.settings.synName)}</h1><h2>אישור תשלום</h2>
-    <p>תאריך: ${fmtDate(t.date)} · ${hebDate(t.date)}</p><p>התקבל מאת: <b>${esc(memberName(t.memberId)||'—')}</b></p><p>סכום: <b>${nis(t.amount)}</b></p>
+    <p>תאריך: ${hebDate(t.date)} (${fmtDate(t.date)})</p><p>התקבל מאת: <b>${esc(memberName(t.memberId)||'—')}</b></p><p>סכום: <b>${nis(t.amount)}</b></p>
     <p>עבור: ${esc(t.type==='payment'?'תשלום על חשבון חוב':'תרומה'+(t.category?' · '+t.category:''))}</p><p>אמצעי תשלום: ${esc(t.method||'')}</p>${t.note?`<p>הערה: ${esc(t.note)}</p>`:''}
     <p class="p">תודה רבה! תזכו למצוות.</p><p class="p">חתימת הגבאי: ________________</p><p style="font-size:11px">מסמך זה אינו קבלה לצורכי מס.</p>`));
 }
 function dlTx(){
-  const rows=[['תאריך','תאריך עברי','סוג','מתפלל','קטגוריה','סכום','אמצעי תשלום','הערה']];
-  filteredTx().forEach(t=>rows.push([fmtDate(t.date),hebDate(t.date),TYPES[t.type].label,memberName(t.memberId),t.category,t.type==='expense'?-t.amount:t.amount,t.method,t.note]));
+  const rows=[['תאריך עברי','תאריך לועזי','סוג','מתפלל','קטגוריה','סכום','אמצעי תשלום','הערה']];
+  filteredTx().forEach(t=>rows.push([hebDate(t.date),fmtDate(t.date),TYPES[t.type].label,memberName(t.memberId),t.category,t.type==='expense'?-t.amount:t.amount,t.method,t.note]));
   saveFile(`תנועות-${todayISO()}.csv`,toCSV(rows));
 }
 function dlDebtors(){
