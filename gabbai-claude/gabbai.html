@@ -371,7 +371,6 @@ function memberForm(m){
     <div class="field"><label for="fNotes">הערות</label><textarea id="fNotes">${esc(m.notes)}</textarea></div>
     <p class="err-text" id="fErr"></p>
     <div class="row-btns"><button class="primary" id="fSave">שמור</button>${isNew?'':'<button class="danger" id="fDel">מחק מתפלל</button>'}</div>`,el=>{
-    $('#fName',el).focus();
     let dupOk=false;
     $('#fSave',el).onclick=async()=>{
       const name=$('#fName',el).value.trim();
@@ -438,7 +437,7 @@ function txForm(opts={}){
       fillCats();showBal();
     }
     $$('.seg button',el).forEach(b=>b.onclick=()=>{type=b.dataset.type;applyType()});
-    sel.onchange=()=>{const isNew=sel.value==='__new';$('#newMemberBox',el).hidden=!isNew;if(isNew)$('#fNewName',el).focus();showBal()};
+    sel.onchange=()=>{const isNew=sel.value==='__new';$('#newMemberBox',el).hidden=!isNew;showBal()};
     $('#fNewAdd',el).onclick=async()=>{
       const name=$('#fNewName',el).value.trim(); if(!name)return;
       const nm={id:newId(),name,phone:'',notes:'',createdAt:Date.now()};
