@@ -110,6 +110,12 @@ td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-var
 .sheet{background:var(--surface);width:100%;max-width:540px;max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px;position:relative}
 @media (min-width:640px){.sheet-bg{align-items:center}.sheet{border-radius:18px}}
 .sheet .x{position:absolute;top:10px;left:10px;border:0;background:var(--sunk);width:34px;height:34px;border-radius:10px;padding:0;color:var(--muted)}
+.ev-row{display:grid;grid-template-columns:92px minmax(0,1fr) 84px 32px;gap:6px;align-items:center}
+.ev-row select,.ev-row input{padding:8px 8px}
+.ev-row .rm{border:0;background:var(--sunk);width:32px;height:32px;padding:0;border-radius:8px;color:var(--muted)}
+.ev-head{display:grid;grid-template-columns:92px minmax(0,1fr) 84px 32px;gap:6px;font-size:.78rem;color:var(--muted)}
+.ev-total{display:flex;justify-content:space-between;font-weight:600;padding-top:4px;border-top:1px solid var(--line)}
+button.event{background:var(--gold-soft);border-color:var(--gold);color:var(--fg);font-weight:600}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--sunk);border-radius:10px;padding:3px}
 .seg button{border:0;background:transparent;padding:8px 2px;font-size:.9rem}
 .seg button[aria-pressed="true"]{background:var(--surface);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
@@ -309,6 +315,7 @@ function viewDash(){
       <div class="row-btns" style="width:100%;max-width:420px"><button class="primary" data-act="new-member">הוסף מתפלל ראשון</button><button data-act="load-sample">טען נתוני דוגמה</button></div></div>`;
   }
   return `<div class="row-btns"><button class="primary" data-act="new-tx">+ רישום חדש</button><button data-act="new-member">+ מתפלל חדש</button></div>
+    <button class="event" data-act="new-event">+ פירוט שבת / חג</button>
     <div class="kpis">
       <div class="kpi"><span class="l">הכנסות שנת ${year}</span><span class="v in">${nis(inY)}</span></div>
       <div class="kpi"><span class="l">חובות פתוחים</span><span class="v out">${nis(totalDebt)}</span></div>
@@ -467,6 +474,85 @@ function txForm(opts={}){
   });
 }
 
+// ---------- פירוט שבת / חג ----------
+const ALIYOT=['כהן','לוי','שלישי','רביעי','חמישי','שישי','שביעי','מפטיר'];
+const SLOTS=[...ALIYOT,'אחרון','הוספה','הגבהה','גלילה','פתיחת ההיכל','חתן תורה','חתן בראשית','נדר','אחר'];
+const EVENT_KINDS={
+  shabbat:{label:'שבת',rows:ALIYOT,prefix:'שבת פרשת '},
+  holiday:{label:'חג',rows:['כהן','לוי','שלישי','רביעי','חמישי','מפטיר'],prefix:''},
+  weekday:{label:'חול / ר״ח',rows:['כהן','לוי','שלישי'],prefix:''},
+};
+const HOLIDAYS=['ראש השנה','יום כיפור','סוכות','שמיני עצרת / שמחת תורה','חנוכה','פורים','פסח','שבועות','ראש חודש','תענית ציבור'];
+function lastShabbatISO(){
+  const d=new Date(); d.setDate(d.getDate()-((d.getDay()+1)%7));
+  return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+function eventForm(){
+  let kind='shabbat';
+  const ms=data.members.slice().sort(byName);
+  const memberOpts=`<option value="">—</option>`+ms.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+  const slotOpts=v=>SLOTS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
+  const rowHtml=slot=>`<div class="ev-row"><select class="evSlot" aria-label="כיבוד">${slotOpts(slot)}</select><select class="evMember" aria-label="מתפלל">${memberOpts}</select><input class="evAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="₪" aria-label="סכום"><button class="rm" type="button" aria-label="הסר שורה">✕</button></div>`;
+  openSheet(`<h2>פירוט שבת / חג</h2>
+    <p class="hint">ממלאים מי עלה ומה נדר. כל שורה עם מתפלל וסכום נרשמת כחיוב בכרטיס שלו. שורות ריקות לא נשמרות.</p>
+    <div class="seg" style="grid-template-columns:repeat(3,1fr)" role="group" aria-label="סוג">${Object.entries(EVENT_KINDS).map(([k,v])=>`<button type="button" data-kind="${k}" aria-pressed="${k===kind}">${v.label}</button>`).join('')}</div>
+    <div class="two">
+      <div class="field"><label for="evDate">תאריך</label><input id="evDate" type="date" value="${lastShabbatISO()}"><span class="hint" id="evHeb">${esc(hebDate(lastShabbatISO()))}</span></div>
+      <div class="field"><label for="evName">שם השבת / החג</label><input id="evName" list="evNames" value="שבת פרשת " placeholder="למשל: שבת פרשת נח"><datalist id="evNames">${HOLIDAYS.map(h=>`<option value="${h}">`).join('')}</datalist></div>
+    </div>
+    ${ms.length?'':'<p class="err-text">עוד אין מתפללים ברשימה. הוסף מתפללים קודם.</p>'}
+    <div class="ev-head"><span>כיבוד</span><span>מתפלל</span><span>סכום</span><span></span></div>
+    <div id="evRows" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div class="row-btns"><button type="button" class="sm" id="evAdd">+ שורה</button></div>
+    <div class="ev-total"><span id="evCount">0 חיובים</span><span class="num" id="evSum">₪0</span></div>
+    <p class="err-text" id="evErr"></p>
+    <div class="row-btns"><button class="primary" id="evSave">שמור את כל החיובים</button></div>`,el=>{
+    const rowsEl=$('#evRows',el);
+    const isEmpty=()=>$$('.ev-row',rowsEl).every(r=>!$('.evMember',r).value&&!$('.evAmt',r).value);
+    function setRows(list){rowsEl.innerHTML=list.map(rowHtml).join('');wire()}
+    function totals(){
+      let n=0,sum=0;
+      $$('.ev-row',rowsEl).forEach(r=>{const a=parseFloat($('.evAmt',r).value);if($('.evMember',r).value&&a>0){n++;sum+=a}});
+      $('#evCount',el).textContent=`${n} חיובים`;$('#evSum',el).textContent=nis(sum);
+    }
+    function wire(){
+      $$('.ev-row',rowsEl).forEach(r=>{
+        $('.rm',r).onclick=()=>{r.parentNode.removeChild(r);totals()};
+        $('.evMember',r).onchange=totals;$('.evAmt',r).oninput=totals;
+      });
+      totals();
+    }
+    setRows(EVENT_KINDS[kind].rows);
+    $$('.seg button',el).forEach(b=>b.onclick=()=>{
+      kind=b.dataset.kind;
+      $$('.seg button',el).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+      const nameIn=$('#evName',el); const prefixes=Object.values(EVENT_KINDS).map(k=>k.prefix).filter(Boolean);
+      if(!nameIn.value.trim()||prefixes.includes(nameIn.value))nameIn.value=EVENT_KINDS[kind].prefix;
+      if(isEmpty())setRows(EVENT_KINDS[kind].rows);
+    });
+    $('#evDate',el).oninput=e=>$('#evHeb',el).textContent=hebDate(e.target.value);
+    $('#evAdd',el).onclick=()=>{rowsEl.insertAdjacentHTML('beforeend',rowHtml('נדר'));wire()};
+    $('#evSave',el).onclick=async()=>{
+      const err=$('#evErr',el);
+      const date=$('#evDate',el).value||todayISO();
+      const occasion=$('#evName',el).value.trim()||EVENT_KINDS[kind].label;
+      const recs=[]; let bad=false;
+      $$('.ev-row',rowsEl).forEach((r,i)=>{
+        const mid=$('.evMember',r).value, raw=$('.evAmt',r).value, a=Math.round(parseFloat(raw)*100)/100, slot=$('.evSlot',r).value;
+        if(!mid&&!raw)return;
+        if(!mid||!(a>0)){bad=true;return}
+        recs.push({id:newId()+i,createdAt:Date.now()+i,type:'pledge',memberId:mid,amount:a,date,
+          category:ALIYOT.includes(slot)||slot==='אחרון'||slot==='הוספה'?'עלייה לתורה':slot==='נדר'?'נדר':'כיבודים',
+          method:'',note:`${occasion} · ${slot}`,occasion});
+      });
+      if(bad){err.textContent='בכל שורה שמילאת צריך גם מתפלל וגם סכום.';return}
+      if(!recs.length){err.textContent='לא מולאה אף שורה.';return}
+      if(!data.settings.pledgeCats.includes('כיבודים')&&recs.some(r=>r.category==='כיבודים')){data.settings.pledgeCats=[...data.settings.pledgeCats,'כיבודים'];await saveSettings()}
+      if(await bulk(recs.map(r=>()=>refs.tx.doc(r.id).set(r)),'שומר חיובים…'))toast(`נרשמו ${recs.length} חיובים · ${occasion}`);
+    };
+  });
+}
+
 // ---------- תנועות ----------
 function filteredTx(){
   const f=state.txF;
@@ -482,7 +568,7 @@ function filteredTx(){
 function viewTx(){
   const f=state.txF, list=filteredTx();
   const s={pledge:0,payment:0,donation:0,expense:0}; list.forEach(t=>s[t.type]+=t.amount);
-  return `<div class="row-btns"><button class="primary" data-act="new-tx">+ רישום חדש</button></div>
+  return `<div class="row-btns"><button class="primary" data-act="new-tx">+ רישום חדש</button><button class="event" data-act="new-event">+ פירוט שבת / חג</button></div>
     <section class="panel">
       <div class="filters">
         <select id="ftType" aria-label="סוג"><option value="">כל הסוגים</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${f.type===k?'selected':''}>${v.label}</option>`).join('')}</select>
@@ -650,6 +736,7 @@ function bind(){
     if(readOnly&&!['back','dl-member','dl-tx','dl-debtors','backup','clear-filter'].includes(a)){toast('אין לך הרשאת שמירה.');return}
     if(a==='new-tx')txForm({type:b.dataset.type,memberId:b.dataset.mid});
     else if(a==='new-member')memberForm();
+    else if(a==='new-event')eventForm();
     else if(a==='edit-member')memberForm(memberById(b.dataset.mid));
     else if(a==='back'){state.memberId=null;render()}
     else if(a==='dl-member')dlMember(b.dataset.mid);
