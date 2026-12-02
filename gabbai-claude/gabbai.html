@@ -99,9 +99,29 @@ input.amount{font-size:1.4rem;font-weight:700;direction:ltr;text-align:right}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:right;width:100%;color:var(--fg)}
 .item:last-child{border-bottom:0}
 .item:hover{background:var(--sunk)}
-.item .t{min-width:0}
-.item .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.item .sub{font-size:.82rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .t{min-width:0;display:flex;flex-direction:column;gap:1px}
+.item .nm{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .sub{display:block;font-size:.82rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item.mrow{grid-template-columns:44px minmax(0,1fr) auto;gap:12px;padding:12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:1.15rem;background:var(--sunk);color:var(--accent);border:1px solid var(--line)}
+.avatar.debt{background:var(--out-soft);color:var(--out);border-color:transparent}
+.avatar.credit{background:var(--in-soft);color:var(--in);border-color:transparent}
+.mrow .nm{font-size:1.02rem}
+.mrow .sub .ph{direction:ltr;unicode-bidi:isolate}
+.chip{display:flex;flex-direction:column;align-items:flex-end;gap:0;padding:5px 10px;border-radius:10px;line-height:1.2;min-width:74px}
+.chip b{font-size:1rem;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.chip small{font-size:.7rem;font-weight:600;opacity:.85}
+.chip.debt{background:var(--out-soft);color:var(--out)}
+.chip.credit{background:var(--in-soft);color:var(--in)}
+.chip.ok{background:var(--sunk);color:var(--muted);align-items:center}
+.msum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.msum > div{padding:10px 12px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.msum > div + div{border-inline-start:1px solid var(--line)}
+.msum span{font-size:.75rem;color:var(--muted)}
+.msum b{font-size:1.15rem;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.filt{display:flex;gap:6px;flex-wrap:wrap}
+.filt button{border-radius:99px;padding:6px 14px;font-size:.88rem}
+.filt button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
 .pill{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:99px;margin-inline-end:6px;vertical-align:1px}
 .pill.pledge{background:var(--out-soft);color:var(--out)}
 .pill.payment{background:var(--in-soft);color:var(--in)}
@@ -113,6 +133,13 @@ input.amount{font-size:1.4rem;font-weight:700;direction:ltr;text-align:right}
 .notice.err{background:var(--out-soft);color:var(--fg)}
 .err-text{color:var(--out);font-size:.88rem;min-height:1.2em}
 
+.range{display:flex;flex-direction:column;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.rf{display:flex;flex-direction:column;gap:4px}
+.rf .lbl{font-size:.82rem;font-weight:600;color:var(--muted)}
+.rfrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start}
+.rfrow .clr{padding:9px 11px}
+.rf .hint{display:block;font-size:.75rem;color:var(--muted);margin-top:3px}
+.pickdate{width:100%;text-align:start;color:var(--muted);border-style:dashed}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .tbl{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:.88rem}
@@ -348,9 +375,16 @@ function viewDash(){
     <section class="panel"><div class="panel-head"><h2>תנועות אחרונות</h2>${data.tx.length>8?'<button class="sm" data-goto="tx">הכל</button>':''}</div>
       ${recent.length?txList(recent):'<p class="muted">עוד אין רישומים. לחץ על "רישום חדש" כדי להתחיל.</p>'}</section>`;
 }
+// טלפון קריא: 0533347960 ← 053-3347960
+const fmtPhone=p=>{const d=(p||'').replace(/\D/g,'');return /^0\d{9}$/.test(d)?d.slice(0,3)+'-'+d.slice(3):/^0\d{8}$/.test(d)?d.slice(0,2)+'-'+d.slice(2):(p||'')};
+const initial=name=>{const w=String(name||'').replace(/^דוגמה:\s*/,'').trim().split(/\s+/);return (w[0]||'?').charAt(0)+(w[1]?w[1].charAt(0):'')};
 function memberRow(m,b){
-  return `<button class="item" data-member="${esc(m.id)}"><span class="t"><span class="nm">${esc(m.name)}</span><span class="sub">${esc(m.phone||'')}</span></span>
-    <span class="num ${b>0?'out':'in'}">${b>0?nis(b):b<0?'זכות '+nis(-b):'✓'}</span></button>`;
+  const cls=b>0?'debt':b<0?'credit':'ok';
+  const cnt=data.tx.filter(t=>t.memberId===m.id).length;
+  const sub=[m.phone?`<span class="ph">${esc(fmtPhone(m.phone))}</span>`:'',cnt?`${cnt} רישומים`:''].filter(Boolean).join(' · ');
+  return `<button class="item mrow" data-member="${esc(m.id)}"><span class="avatar ${cls}" aria-hidden="true">${esc(initial(m.name))}</span>
+    <span class="t"><span class="nm">${esc(m.name)}</span><span class="sub">${sub||'&nbsp;'}</span></span>
+    <span class="chip ${cls}">${b>0?`<b>${nis(b)}</b><small>חוב</small>`:b<0?`<b>${nis(-b)}</b><small>זכות</small>`:'<small>אין חוב</small>'}</span></button>`;
 }
 function txList(list,showMember=true){
   return `<div class="list">${list.map(t=>`<button class="item" data-tx="${esc(t.id)}"><span class="t">
@@ -362,12 +396,19 @@ function txList(list,showMember=true){
 // ---------- מתפללים ----------
 function viewMembers(){
   const q=state.memberSearch.trim();
-  let list=data.members.slice().sort(byName);
-  if(q)list=list.filter(m=>(m.name+' '+(m.phone||'')).includes(q));
-  return `<div class="row-btns"><button class="primary" data-act="new-member">+ הוסף מתפלל</button></div>
+  const f=state.memberFilter||'all';
+  const all=data.members.map(m=>({m,b:balanceOf(m.id)}));
+  const debtSum=all.reduce((s,x)=>s+(x.b>0?x.b:0),0), debtN=all.filter(x=>x.b>0).length;
+  let list=all.slice().sort((a,b)=>byName(a.m,b.m));
+  if(f==='debt')list=list.filter(x=>x.b>0).sort((a,b)=>b.b-a.b);
+  if(f==='ok')list=list.filter(x=>x.b<=0);
+  if(q)list=list.filter(({m})=>(m.name+' '+(m.phone||'')+' '+fmtPhone(m.phone)).includes(q));
+  const fb=(k,l)=>`<button type="button" data-mfilter="${k}" aria-pressed="${f===k}">${l}</button>`;
+  return `<div class="msum"><div><span>מתפללים</span><b>${data.members.length}</b></div><div><span>חייבים</span><b class="out">${debtN}</b></div><div><span>סך החובות</span><b class="out">${nis(debtSum)}</b></div></div>
+    <div class="row-btns"><button class="primary" data-act="new-member">+ הוסף מתפלל</button></div>
     <input id="mSearch" type="search" placeholder="חיפוש לפי שם או טלפון" value="${esc(state.memberSearch)}" aria-label="חיפוש מתפלל">
-    <section class="panel">${list.length?`<div class="list">${list.map(m=>memberRow(m,balanceOf(m.id))).join('')}</div>`:`<p class="muted">${q?'לא נמצאו תוצאות.':'עוד אין מתפללים ברשימה.'}</p>`}</section>
-    <p class="small muted">סה"כ ${data.members.length} מתפללים</p>`;
+    <div class="filt" role="group" aria-label="סינון">${fb('all','הכל')}${fb('debt','חייבים')}${fb('ok','בלי חוב')}</div>
+    <section class="panel">${list.length?`<div class="list">${list.map(({m,b})=>memberRow(m,b)).join('')}</div>`:`<p class="muted">${q||f!=='all'?'לא נמצאו מתפללים.':'עוד אין מתפללים ברשימה.'}</p>`}</section>`;
 }
 function waLink(m){
   let p=(m.phone||'').replace(/\D/g,'');
@@ -798,6 +839,32 @@ function filteredTx(){
     return true;
   }));
 }
+// טווחי תאריכים מהירים לפי הלוח העברי
+function rangeFor(k){
+  const t=todayISO(), h=hebParts(t); if(!h)return {from:'',to:''};
+  const monthOf=iso=>{const p=hebParts(iso);return {from:hebToIso(p.y,p.m,1),to:hebToIso(p.y,p.m,daysInMonth(p.y,p.m))}};
+  if(k==='week'){const s=isoToDay(t)-weekday(t);return {from:dayToIso(s),to:dayToIso(s+6)}}
+  if(k==='month')return monthOf(t);
+  if(k==='prev')return monthOf(dayToIso(isoToDay(hebToIso(h.y,h.m,1))-1));
+  if(k==='year'){const s=hebToIso(h.y,'תשרי',1),n=hebToIso(h.y+1,'תשרי',1);return {from:s,to:dayToIso(isoToDay(n)-1)}}
+  return {from:'',to:''};
+}
+function rangeKey(f){
+  for(const k of ['week','month','prev','year','all']){const r=rangeFor(k);if(r.from===f.from&&r.to===f.to)return k}
+  return '';
+}
+function mountRangeField(host,key){
+  if(!host)return;
+  const v=state.txF[key];
+  if(!v){
+    host.innerHTML=`<button type="button" class="pickdate">בחר תאריך</button>`;
+    $('button',host).onclick=()=>{state.txF[key]=key==='from'?(state.txF.to||todayISO()):(state.txF.from&&state.txF.from>todayISO()?state.txF.from:todayISO());render()};
+    return;
+  }
+  host.innerHTML=`<div class="rfrow"><div class="rfp"></div><button type="button" class="sm clr" aria-label="נקה תאריך">✕</button></div>`;
+  mountHebPicker($('.rfp',host),v,iso=>{state.txF[key]=iso;render()});
+  $('.clr',host).onclick=()=>{state.txF[key]='';render()};
+}
 function viewTx(){
   const f=state.txF, list=filteredTx();
   const s={pledge:0,payment:0,donation:0,expense:0}; list.forEach(t=>s[t.type]+=t.amount);
@@ -806,9 +873,12 @@ function viewTx(){
       <div class="filters">
         <select id="ftType" aria-label="סוג"><option value="">כל הסוגים</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${f.type===k?'selected':''}>${v.label}</option>`).join('')}</select>
         <select id="ftMember" aria-label="מתפלל"><option value="">כל המתפללים</option>${data.members.slice().sort(byName).map(m=>`<option value="${esc(m.id)}" ${f.member===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
-        <input id="ftFrom" type="date" value="${esc(f.from)}" aria-label="מתאריך">
-        <input id="ftTo" type="date" value="${esc(f.to)}" aria-label="עד תאריך">
         <input id="ftQ" type="search" placeholder="חיפוש חופשי" value="${esc(f.q)}" aria-label="חיפוש">
+      </div>
+      <div class="range">
+        <div class="filt" role="group" aria-label="טווח מהיר">${[['week','השבוע'],['month','החודש'],['prev','חודש קודם'],['year','השנה'],['all','כל התאריכים']].map(([k,l])=>`<button type="button" class="sm" data-range="${k}" aria-pressed="${rangeKey(f)===k}">${l}</button>`).join('')}</div>
+        <div class="rf"><span class="lbl">מתאריך</span><div id="ftFromHost"></div></div>
+        <div class="rf"><span class="lbl">עד תאריך</span><div id="ftToHost"></div></div>
       </div>
       <p class="small muted">${list.length} רישומים · הבטחות ${nis(s.pledge)} · תשלומים ${nis(s.payment)} · תרומות ${nis(s.donation)} · הוצאות ${nis(s.expense)}</p>
       <div class="row-btns"><button class="sm" data-act="clear-filter">נקה סינון</button><button class="sm" data-act="dl-tx">הורד לאקסל</button></div>
@@ -986,10 +1056,13 @@ function bind(){
     else if(a==='load-sample')loadSample();
     else if(a==='clear-sample')clearSample();
   });
+  $$('[data-mfilter]',v).forEach(b=>b.onclick=()=>{state.memberFilter=b.dataset.mfilter;render()});
   const ms=$('#mSearch',v); if(ms)ms.oninput=()=>keepFocus('mSearch',x=>state.memberSearch=x);
   const ry=$('#repYear',v); if(ry)ry.onchange=()=>{state.year=ry.value;render()};
   const rf=$('#restoreFile',v); if(rf)rf.onchange=()=>{if(readOnly){toast('אין לך הרשאת שמירה.');return}if(rf.files[0])restore(rf.files[0]);rf.value=''};
-  [['ftType','type'],['ftMember','member'],['ftFrom','from'],['ftTo','to']].forEach(([id,k])=>{const el=$('#'+id,v);if(el)el.onchange=()=>{state.txF[k]=el.value;render()}});
+  mountRangeField($('#ftFromHost',v),'from'); mountRangeField($('#ftToHost',v),'to');
+  $$('[data-range]',v).forEach(b=>b.onclick=()=>{Object.assign(state.txF,rangeFor(b.dataset.range));render()});
+  [['ftType','type'],['ftMember','member']].forEach(([id,k])=>{const el=$('#'+id,v);if(el)el.onchange=()=>{state.txF[k]=el.value;render()}});
   const fq=$('#ftQ',v); if(fq)fq.oninput=()=>keepFocus('ftQ',x=>state.txF.q=x);
 }
 
