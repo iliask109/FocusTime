@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e3a5f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="גבאי">
+  <title>ניהול כספי בית הכנסת</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- מסך נעילה -->
+  <div id="lock" class="lock hidden">
+    <div class="lock-box">
+      <div class="lock-logo">✡</div>
+      <h2 id="lock-title">הזן קוד כניסה</h2>
+      <input id="lock-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="קוד">
+      <button id="lock-btn" class="btn primary">כניסה</button>
+      <p id="lock-err" class="err"></p>
+    </div>
+  </div>
+
+  <header class="top">
+    <h1 id="syn-name">בית הכנסת</h1>
+    <span id="today-heb" class="muted"></span>
+  </header>
+
+  <div id="backup-warn" class="banner hidden"></div>
+
+  <main id="view"></main>
+
+  <nav class="tabs">
+    <button data-tab="dash" class="active"><span>🏠</span>ראשי</button>
+    <button data-tab="members"><span>👥</span>מתפללים</button>
+    <button data-tab="tx"><span>📒</span>תנועות</button>
+    <button data-tab="reports"><span>📊</span>דוחות</button>
+    <button data-tab="settings"><span>⚙️</span>הגדרות</button>
+  </nav>
+
+  <!-- חלון קופץ -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <button class="modal-x" id="modal-x" aria-label="סגור">✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="print-area"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
